@@ -1,20 +1,20 @@
-# Construit l'image Oxidized de ce fork et la publie dans ghcr.io/kamahat/oxidized (image PUBLIQUE, comme le code du
-# fork : ni configuration ni secret). A placer sur la branche par defaut (master) du fork : la branche de travail
-# (ssh-fallback-credentials) reste propre pour la PR vers ytti/oxidized.
+# Builds this fork's Oxidized image and publishes it to ghcr.io/kamahat/oxidized (PUBLIC image, like the fork's
+# code: no configuration, no secrets). Keep it on the fork's default branch (master), so the working branch
+# (ssh-fallback-credentials) stays clean for the PR to ytti/oxidized.
 #
-# Tag produit : <version d'Oxidized>-<reference>-<commit court>, par exemple 0.38.0-ssh-fallback-credentials-ab153c7.
-# Il ne change jamais pour un commit donne. Utilise par kamahat/netbox-config (deploy/oxidized, stack Portainer :
-# OXIDIZED_IMAGE=ghcr.io/kamahat/oxidized, OXIDIZED_TAG=<tag>), tire sur la VM sans docker login.
+# Tag: <Oxidized version>-<ref>-<short commit>, for example 0.38.0-ssh-fallback-credentials-ab153c7.
+# It never changes for a given commit. Used by kamahat/netbox-config (deploy/oxidized, Portainer stack:
+# OXIDIZED_IMAGE=ghcr.io/kamahat/oxidized, OXIDIZED_TAG=<tag>), pulled on the VM without docker login.
 #
-# Lancement manuel : Actions > ghcr-image > Run workflow (ref = ssh-fallback-credentials),
-# ou  gh workflow run ghcr-image.yml -R kamahat/oxidized -f ref=ssh-fallback-credentials
+# Manual run: Actions > ghcr-image > Run workflow (ref = ssh-fallback-credentials),
+# or  gh workflow run ghcr-image.yml -R kamahat/oxidized -f ref=ssh-fallback-credentials
 name: ghcr-image
 
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "Branche, tag ou commit de ce depot"
+        description: "Branch, tag or commit of this repository"
         required: true
         default: "ssh-fallback-credentials"
 
@@ -33,29 +33,29 @@ jobs:
       DEST_REPO: ghcr.io/${{ github.repository_owner }}/oxidized
       REF: ${{ inputs.ref }}
     steps:
-      - name: Controler la reference
+      - name: Check the ref
         run: |
-          printf '%s' "$REF" | grep -Eq '^[A-Za-z0-9._/-]{1,100}$' || { echo "::error::reference refusee : $REF"; exit 1; }
+          printf '%s' "$REF" | grep -Eq '^[A-Za-z0-9._/-]{1,100}$' || { echo "::error::invalid ref: $REF"; exit 1; }
 
-      - name: Recuperer le code
+      - name: Check out the code
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
-          fetch-depth: 0          # le Dockerfile construit la gemme avec git (rake install)
+          fetch-depth: 0          # the Dockerfile builds the gem with git (rake install)
           persist-credentials: false
 
-      - name: Calculer le tag
+      - name: Compute the tag
         id: tag
         run: |
           set -euo pipefail
           version=$(sed -n "s/^ *VERSION *= *['\"]\([0-9][0-9A-Za-z.]*\)['\"].*/\1/p" lib/oxidized/version.rb)
-          [ -n "$version" ] || { echo "::error::version introuvable"; exit 1; }
+          [ -n "$version" ] || { echo "::error::version not found"; exit 1; }
           slug=$(printf '%s' "$REF" | tr '/' '-' | tr -c 'A-Za-z0-9._-' '-' | cut -c1-60)
           sha=$(git rev-parse --short=7 HEAD)
           echo "tag=${version}-${slug}-${sha}" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Connexion a ghcr.io
+      - name: Log in to ghcr.io
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -64,7 +64,7 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
 
-      - name: Construire et publier
+      - name: Build and push
         id: build
         uses: docker/build-push-action@v6
         with:
@@ -77,10 +77,10 @@ jobs:
             org.opencontainers.image.revision=${{ steps.tag.outputs.sha }}
             org.opencontainers.image.ref.name=${{ inputs.ref }}
 
-      - name: Resume
+      - name: Summary
         run: |
           {
-            echo "### Image Oxidized"
+            echo "### Oxidized image"
             echo ""
             echo "| | |"
             echo "|---|---|"
@@ -88,7 +88,7 @@ jobs:
             echo "| Image | \`$DEST_REPO:${{ steps.tag.outputs.tag }}\` |"
             echo "| Digest | \`${{ steps.build.outputs.digest }}\` |"
             echo ""
-            echo "Stack Portainer : \`OXIDIZED_IMAGE=$DEST_REPO\`, \`OXIDIZED_TAG=${{ steps.tag.outputs.tag }}\`"
+            echo "Portainer stack: \`OXIDIZED_IMAGE=$DEST_REPO\`, \`OXIDIZED_TAG=${{ steps.tag.outputs.tag }}\`"
             echo ""
-            echo "Premiere publication : verifier que l'image est publique (Package settings > Change visibility)."
+            echo "First publication: check that the image is public (Package settings > Change visibility)."
           } >> "$GITHUB_STEP_SUMMARY"
