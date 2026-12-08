@@ -30,7 +30,7 @@ describe SqlStatus do
     SqlStatusSpecJob.new(status, start, start + 5, 5.0)
   end
 
-  def run(event, **ctx)
+  def fire(event, **ctx)
     @hook.run_hook(Oxidized::HookManager::HookContext.new(event: event, **ctx))
   end
 
@@ -49,7 +49,7 @@ describe SqlStatus do
 
   it 'records a successful run and the node status' do
     n = node
-    run(:node_success, node: n, job: job(:success, @t0))
+    fire(:node_success, node: n, job: job(:success, @t0))
 
     r = db[:oxidized_runs].first
     _(r[:node]).must_equal 'sw1'
@@ -68,8 +68,8 @@ describe SqlStatus do
     n = node
     n.err_type = 'Net::SSH::AuthenticationFailed'
     n.err_reason = 'Authentication failed for user alma'
-    run(:node_fail, node: n, job: job(:no_connection, @t0))
-    run(:node_fail, node: n, job: job(:no_connection, @t0 + 60))
+    fire(:node_fail, node: n, job: job(:no_connection, @t0))
+    fire(:node_fail, node: n, job: job(:no_connection, @t0 + 60))
 
     s = status_of('sw1')
     _(s[:last_status]).must_equal 'no_connection'
@@ -77,7 +77,7 @@ describe SqlStatus do
     _(s[:err_type]).must_equal 'Net::SSH::AuthenticationFailed'
     _(s[:last_failure]).must_equal @t0 + 65
 
-    run(:node_success, node: n, job: job(:success, @t0 + 120))
+    fire(:node_success, node: n, job: job(:success, @t0 + 120))
     s = status_of('sw1')
     _(s[:consecutive_failures]).must_equal 0
     _(s[:err_type]).must_be_nil
@@ -88,7 +88,7 @@ describe SqlStatus do
   it 'records the credentials used' do
     n = node
     n.auth_index = 1
-    run(:node_success, node: n, job: job(:success, @t0))
+    fire(:node_success, node: n, job: job(:success, @t0))
     r = db[:oxidized_runs].first
     _(r[:auth_index]).must_equal 1
     _(r[:auth_username]).must_equal 'backup'
@@ -97,8 +97,8 @@ describe SqlStatus do
 
   it 'records the commit of a stored configuration' do
     n = node
-    run(:node_success, node: n, job: job(:success, @t0))
-    run(:post_store, node: n, commitref: 'abc123')
+    fire(:node_success, node: n, job: job(:success, @t0))
+    fire(:post_store, node: n, commitref: 'abc123')
 
     _(db[:oxidized_runs].first[:commitref]).must_equal 'abc123'
     s = status_of('sw1')
@@ -110,7 +110,7 @@ describe SqlStatus do
     other = SqlStatus.new
     other.cfg = Oxidized.config.hooks.sql
     n = node
-    run(:node_success, node: n, job: job(:success, @t0))
+    fire(:node_success, node: n, job: job(:success, @t0))
     other.run_hook(Oxidized::HookManager::HookContext.new(event: :post_store, node: n, commitref: 'def456'))
 
     _(db[:oxidized_runs].first[:commitref]).must_equal 'def456'
@@ -120,13 +120,13 @@ describe SqlStatus do
     old = node
     old.err_type = 'Timeout::Error'
     old.err_reason = 'timeout'
-    run(:node_success, node: old, job: job(:success, @t0))
-    run(:node_fail, node: old, job: job(:timeout, @t0 + 60))
+    fire(:node_success, node: old, job: job(:success, @t0))
+    fire(:node_fail, node: old, job: job(:timeout, @t0 + 60))
 
     fresh = node
     known = node('sw2')
     known.last = :already_set
-    run(:nodes_loaded, context: [fresh, known])
+    fire(:nodes_loaded, context: [fresh, known])
 
     _(fresh.last.status).must_equal :timeout
     _(fresh.last.start).must_equal @t0 + 60
@@ -139,31 +139,31 @@ describe SqlStatus do
 
   it 'restores the time of the last configuration change' do
     n = node
-    run(:node_success, node: n, job: job(:success, @t0))
-    run(:post_store, node: n, commitref: 'abc123')
+    fire(:node_success, node: n, job: job(:success, @t0))
+    fire(:post_store, node: n, commitref: 'abc123')
 
     fresh = node
-    run(:nodes_loaded, context: [fresh])
+    fire(:nodes_loaded, context: [fresh])
     _(fresh.stats.mtime).must_be_instance_of Time
   end
 
   it 'does not restore when restore is false' do
-    run(:node_success, node: node, job: job(:success, @t0))
+    fire(:node_success, node: node, job: job(:success, @t0))
     Oxidized.config.hooks.sql.restore = false
     @hook.cfg = Oxidized.config.hooks.sql
 
     fresh = node
-    run(:nodes_loaded, context: [fresh])
+    fire(:nodes_loaded, context: [fresh])
     _(fresh.last).must_be_nil
   end
 
   it 'purges the runs older than retention_days' do
-    run(:node_success, node: node, job: job(:success, Time.now.utc - (40 * 86_400)))
-    run(:node_success, node: node, job: job(:success, Time.now.utc - 86_400))
+    fire(:node_success, node: node, job: job(:success, Time.now.utc - (40 * 86_400)))
+    fire(:node_success, node: node, job: job(:success, Time.now.utc - 86_400))
     Oxidized.config.hooks.sql.retention_days = 30
     @hook.cfg = Oxidized.config.hooks.sql
 
-    run(:nodes_done)
+    fire(:nodes_done)
     _(db[:oxidized_runs].count).must_equal 1
     _(status_of('sw1')).wont_be_nil
   end
