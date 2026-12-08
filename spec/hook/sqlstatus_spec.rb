@@ -7,7 +7,7 @@ SqlStatusSpecJob = Struct.new(:status, :start, :end, :time)
 
 describe SqlStatus do
   before(:each) do
-    @timezone = Sequel.default_timezone
+    @timezones = [Sequel.application_timezone, Sequel.database_timezone]
     Sequel.default_timezone = :utc
     SqlStatus.instance_variable_set(:@databases, {})
     Oxidized.asetus = Asetus.new
@@ -18,7 +18,7 @@ describe SqlStatus do
   end
 
   after(:each) do
-    Sequel.default_timezone = @timezone
+    Sequel.application_timezone, Sequel.database_timezone = @timezones
   end
 
   def node(name = 'sw1')
