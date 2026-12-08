@@ -11,7 +11,8 @@ describe SqlStatus do
     Sequel.default_timezone = :utc
     SqlStatus.instance_variable_set(:@databases, {})
     Oxidized.asetus = Asetus.new
-    Oxidized.config.hooks.sql = { type: 'sqlstatus', url: 'sqlite:/' }
+    Oxidized.config.hooks.sql.type = 'sqlstatus'
+    Oxidized.config.hooks.sql.url = 'sqlite:/'
     @hook = SqlStatus.new
     @hook.cfg = Oxidized.config.hooks.sql
     @t0 = Time.utc(2026, 12, 1, 10, 0, 0)
@@ -43,7 +44,7 @@ describe SqlStatus do
   end
 
   it 'requires url' do
-    Oxidized.config.hooks.nourl = { type: 'sqlstatus' }
+    Oxidized.config.hooks.nourl.type = 'sqlstatus'
     _ { SqlStatus.new.cfg = Oxidized.config.hooks.nourl }.must_raise KeyError
   end
 
