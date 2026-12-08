@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Add yunshan as model_map in the default config (@systeembeheerder)
 - docs/Deprecated.md lists deprecated features and their planned removal (@robertcheramy)
 - device2yaml: install the script as the `oxidized-device2yaml` command with the oxidized gem (@robertcheramy)
+- hooks: new event `nodes_loaded`, triggered after the node list has been loaded (@kamahat)
+- hook sqlstatus: store the outcome of every node run in an SQL database and restore the nodes at startup (@kamahat)
 
 ### Changed
 - Ruby 3.0 and 3.1 are deprecated, support is planned to be removed in June 2028. Oxidized logs a warning at startup. See [docs/Deprecated.md](docs/Deprecated.md) (@robertcheramy)

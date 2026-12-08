@@ -10,6 +10,7 @@ You can define an arbitrary number of hooks that subscribe to different events. 
  * [slackdiff](#hook-type-slackdiff)
  * [ciscosparkdiff](#ciscosparkdiff)
  * [xmppdiff](#hook-type-xmppdiff)
+ * [sqlstatus](#hook-type-sqlstatus)
 
 ## Configuration
 
@@ -24,6 +25,8 @@ Following configuration keys need to be defined for all hooks:
 * `node_fail`: triggered after `retries` amount of failed node pulls.
 * `post_store`: triggered after node configuration is stored (this is executed only when the configuration has changed).
 * `nodes_done`: triggered after finished fetching all nodes.
+* `nodes_loaded`: triggered after the node list has been loaded from the source (at startup and on reload). The hook
+  receives the `Oxidized::Nodes` instance in `ctx.context`.
 
 ## Hook type: exec
 
@@ -396,3 +399,55 @@ hooks:
 ```
 
 Note the channel name must be in quotes.
+
+## Hook type: sqlstatus
+
+The `sqlstatus` hook stores the outcome of every node run in an SQL database,
+through [Sequel](https://sequel.jeremyevans.net/) (PostgreSQL, SQLite, MySQL...),
+and restores the last run and the statistics of the nodes when Oxidized starts.
+Without it, they are kept in memory only and lost at each restart: Oxidized then
+fetches every node again, and oxidized-web shows no history.
+
+It needs the `sequel` gem and the database driver (`pg` for PostgreSQL,
+`sqlite3` for SQLite), which are included in the Docker image.
+
+It maintains two tables, created when missing:
+
+* `oxidized_runs`: one row per run (node, group, model, status, error type and
+  reason, start, end, duration, commit of the stored configuration, and whether
+  the [fallback credentials](Configuration.md#fallback-credentials) were used
+  when available). A failed node is recorded once its retries are exhausted.
+* `oxidized_node_status`: one row per node with its last run, last success, last
+  failure, last configuration change, number of consecutive failures and last
+  error.
+
+Configuration keys:
+
+* `url` (required): [Sequel connection URL](https://sequel.jeremyevans.net/rdoc/files/doc/opening_databases_rdoc.html),
+  for example `postgres://oxidized:secret@db.example.com/oxidized`.
+* `schema`: schema of the tables (PostgreSQL), default: none (the search path of the user).
+* `create_tables`: set to `false` if the tables are created by a database administrator. Default: `true`.
+* `restore`: set to `false` to record the runs without restoring the nodes at startup. Default: `true`.
+* `retention_days`: runs older than this are deleted at the end of each cycle (`nodes_done`). `0` keeps them forever.
+  Default: `730`.
+
+Subscribe to `node_success`, `node_fail` and `post_store` to record the runs,
+`nodes_loaded` to restore the nodes and `nodes_done` to purge old runs.
+
+When the last run of a node is restored, Oxidized waits for `interval` after
+that run before fetching the node again, as if it had not been restarted.
+
+Times are stored as UTC when Oxidized runs in UTC, which is the default of the
+Docker image.
+
+### sqlstatus hook configuration example
+
+```yaml
+hooks:
+  status:
+    type: sqlstatus
+    events: [node_success, node_fail, post_store, nodes_loaded, nodes_done]
+    url: postgres://oxidized:secret@db.example.com/cmdb
+    schema: oxidized
+    retention_days: 730
+```
