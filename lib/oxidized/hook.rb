@@ -33,6 +33,7 @@ module Oxidized
       node_fail
       post_store
       nodes_done
+      nodes_loaded
       source_node_transform
     ].freeze
     attr_reader :registered_hooks
@@ -97,6 +98,11 @@ module Oxidized
 
     def nodes_done
       handle(:nodes_done)
+    end
+
+    # nodes is the Oxidized::Nodes instance that has just been loaded
+    def nodes_loaded(nodes:)
+      handle(:nodes_loaded, context: nodes)
     end
 
     private

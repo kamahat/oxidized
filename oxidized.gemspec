@@ -78,6 +78,6 @@ Gem::Specification.new do |s|
   s.add_development_dependency 'oxidized-web',     '>= 0.17.1'
   # Used by model ftd
   s.add_development_dependency 'rubyzip',          '>= 2.3.2', '< 4'
-  # Used by source/sql
+  # Used by source/sql and hook/sqlstatus
   s.add_development_dependency 'sequel',           '>= 5.63.0', '< 6'
 end

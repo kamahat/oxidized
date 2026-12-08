@@ -85,4 +85,15 @@ describe Oxidized::HookManager do
     @mgr.node_success(node: "router1")
     _(fired).must_equal ["router1"]
   end
+
+  it "nodes_loaded passes the nodes as context" do
+    fired = []
+    hook = Class.new(Oxidized::Hook) do
+      define_method(:run_hook) { |ctx| fired << [ctx.event, ctx.context] }
+    end.new
+    @mgr.registered_hooks[:nodes_loaded] << Oxidized::HookManager::RegisteredHook.new("test", hook)
+
+    @mgr.nodes_loaded(nodes: %w[r1 r2])
+    _(fired).must_equal [[:nodes_loaded, %w[r1 r2]]]
+  end
 end

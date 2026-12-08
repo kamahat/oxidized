@@ -41,8 +41,8 @@ module Oxidized
         mtimes.last
       end
 
-      def update_mtime
-        @mtimes.push Time.now.utc
+      def update_mtime(time = Time.now.utc)
+        @mtimes.push time
         @mtimes.shift
       end
 

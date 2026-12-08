@@ -32,6 +32,11 @@ module Oxidized
           end
         end
         size.zero? ? replace(new) : update_nodes(new)
+        if Oxidized.hooks
+          Oxidized.hooks.nodes_loaded(nodes: self)
+          # hooks may have restored the last run of the nodes
+          sort_by! { |x| x.last.nil? ? Time.new(0) : x.last.end }
+        end
         Output.clean_obsolete_nodes(self) if node_want.nil?
         logger.info "Loaded #{size} nodes"
       end
