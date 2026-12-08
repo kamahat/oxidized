@@ -17,11 +17,9 @@ class SqlStatus < Oxidized::Hook
   @databases = {}
   @lock = Mutex.new
   class << self
-    def database(cfg)
+    def database(cfg, &setup)
       @lock.synchronize do
-        @databases[cfg.url] ||= Sequel.connect(cfg.url).tap do |database|
-          yield database
-        end
+        @databases[cfg.url] ||= Sequel.connect(cfg.url).tap(&setup)
       end
     end
   end
