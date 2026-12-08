@@ -2,7 +2,9 @@
 # code: no configuration, no secrets). Keep it on the fork's default branch (master), so the working branch
 # (ssh-fallback-credentials) stays clean for the PR to ytti/oxidized.
 #
-# Tag: <Oxidized version>-<ref>-<short commit>, for example 0.38.0-ssh-fallback-credentials-ab153c7.
+# Tag: <Oxidized version>-<ref>-<short commit>[-web-<oxidized-web short commit>], for example
+# 0.38.0-ssh-fallback-credentials-ab153c7 or 0.38.1-cerise-1a2b3c4-web-5d6e7f8 (web_ref: oxidized-web built from
+# kamahat/oxidized-web, needs a ref whose Dockerfile supports OXIDIZED_WEB_REF, such as cerise).
 # It never changes for a given commit. Used by kamahat/netbox-config (deploy/oxidized, Portainer stack:
 # OXIDIZED_IMAGE=ghcr.io/kamahat/oxidized, OXIDIZED_TAG=<tag>), pulled on the VM without docker login.
 #
@@ -17,6 +19,10 @@ on:
         description: "Branch, tag or commit of this repository"
         required: true
         default: "ssh-fallback-credentials"
+      web_ref:
+        description: "Branch, tag or commit of kamahat/oxidized-web to build into the image (empty: oxidized-web from rubygems.org)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -32,10 +38,13 @@ jobs:
     env:
       DEST_REPO: ghcr.io/${{ github.repository_owner }}/oxidized
       REF: ${{ inputs.ref }}
+      WEB_REF: ${{ inputs.web_ref }}
     steps:
       - name: Check the ref
         run: |
           printf '%s' "$REF" | grep -Eq '^[A-Za-z0-9._/-]{1,100}$' || { echo "::error::invalid ref: $REF"; exit 1; }
+          [ -z "$WEB_REF" ] || printf '%s' "$WEB_REF" | grep -Eq '^[A-Za-z0-9._/-]{1,100}$' \
+            || { echo "::error::invalid web_ref: $WEB_REF"; exit 1; }
 
       - name: Check out the code
         uses: actions/checkout@v4
@@ -52,7 +61,18 @@ jobs:
           [ -n "$version" ] || { echo "::error::version not found"; exit 1; }
           slug=$(printf '%s' "$REF" | tr '/' '-' | tr -c 'A-Za-z0-9._-' '-' | cut -c1-60)
           sha=$(git rev-parse --short=7 HEAD)
-          echo "tag=${version}-${slug}-${sha}" >> "$GITHUB_OUTPUT"
+          tag="${version}-${slug}-${sha}"
+          web_sha=""
+          if [ -n "$WEB_REF" ]; then
+            # pin oxidized-web to a commit, so a tag always designates the same image
+            web_sha=$(git ls-remote "https://github.com/${{ github.repository_owner }}/oxidized-web.git" \
+              "$WEB_REF" "refs/heads/$WEB_REF" "refs/tags/$WEB_REF" | head -1 | cut -f1)
+            if [ -z "$web_sha" ] && printf '%s' "$WEB_REF" | grep -Eq '^[0-9a-f]{7,40}$'; then web_sha="$WEB_REF"; fi
+            [ -n "$web_sha" ] || { echo "::error::web_ref not found: $WEB_REF"; exit 1; }
+            tag="${tag}-web-$(printf '%s' "$web_sha" | cut -c1-7)"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "web_sha=${web_sha}" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Log in to ghcr.io
@@ -72,6 +92,8 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ${{ env.DEST_REPO }}:${{ steps.tag.outputs.tag }}
+          build-args: |
+            OXIDIZED_WEB_REF=${{ steps.tag.outputs.web_sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ steps.tag.outputs.sha }}
@@ -85,6 +107,7 @@ jobs:
             echo "| | |"
             echo "|---|---|"
             echo "| Source | \`${{ github.repository }}@$REF\` (\`${{ steps.tag.outputs.sha }}\`) |"
+            [ -z "$WEB_REF" ] || echo "| oxidized-web | \`${{ github.repository_owner }}/oxidized-web@$WEB_REF\` (\`${{ steps.tag.outputs.web_sha }}\`) |"
             echo "| Image | \`$DEST_REPO:${{ steps.tag.outputs.tag }}\` |"
             echo "| Digest | \`${{ steps.build.outputs.digest }}\` |"
             echo ""
