@@ -31,6 +31,11 @@ COPY extra/update-ca-certificates.runit /etc/service/update-ca-certificates/run
 COPY . /tmp/oxidized/
 WORKDIR /tmp/oxidized
 
+# Fork kamahat/oxidized: build oxidized-web from a git repository instead of
+# rubygems.org when OXIDIZED_WEB_REF is set (branch, tag or commit)
+ARG OXIDIZED_WEB_REPO=https://github.com/kamahat/oxidized-web.git
+ARG OXIDIZED_WEB_REF=
+
 # set up dependencies for the build process
 RUN set -eux; \
     export DEBIAN_FRONTEND=noninteractive; \
@@ -77,6 +82,13 @@ RUN set -eux; \
     # docker automated build gets shallow copy, but non-shallow copy cannot be unshallowed
     git fetch --unshallow || true; \
     rake install; \
+    if [ -n "$OXIDIZED_WEB_REF" ]; then \
+      git clone --quiet "$OXIDIZED_WEB_REPO" /tmp/oxidized-web; \
+      git -C /tmp/oxidized-web checkout --quiet "$OXIDIZED_WEB_REF"; \
+      (cd /tmp/oxidized-web && gem build --silent oxidized-web.gemspec); \
+      gem install --no-document --no-wrappers --conservative --minimal-deps /tmp/oxidized-web/oxidized-web-*.gem; \
+      rm -rf /tmp/oxidized-web; \
+    fi; \
     # install oxidized-web and gems not available in debian trixie
     gem install --no-document --no-wrappers --conservative --minimal-deps \
       oxidized-web \
