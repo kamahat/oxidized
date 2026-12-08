@@ -2,7 +2,7 @@ require_relative '../spec_helper'
 require 'oxidized/hook/sqlstatus'
 
 SqlStatusSpecModel = Class.new
-SqlStatusSpecNode = Struct.new(:name, :group, :model, :err_type, :err_reason, :last, :stats, :fallback_used)
+SqlStatusSpecNode = Struct.new(:name, :group, :model, :err_type, :err_reason, :last, :stats, :auth_index, :auth)
 SqlStatusSpecJob = Struct.new(:status, :start, :end, :time)
 
 describe SqlStatus do
@@ -23,7 +23,7 @@ describe SqlStatus do
 
   def node(name = 'sw1')
     SqlStatusSpecNode.new(name, 'hpe/aruba-6100', SqlStatusSpecModel.new, nil, nil, nil,
-                          Oxidized::Node::Stats.new, false)
+                          Oxidized::Node::Stats.new, nil, { credentials: [%w[admin p1], %w[backup p2]] })
   end
 
   def job(status, start)
@@ -85,12 +85,14 @@ describe SqlStatus do
     _(db[:oxidized_runs].count).must_equal 3
   end
 
-  it 'records the fallback credentials flag' do
+  it 'records the credentials used' do
     n = node
-    n.fallback_used = true
+    n.auth_index = 1
     run(:node_success, node: n, job: job(:success, @t0))
-    _(db[:oxidized_runs].first[:fallback_used]).must_equal true
-    _(status_of('sw1')[:fallback_used]).must_equal true
+    r = db[:oxidized_runs].first
+    _(r[:auth_index]).must_equal 1
+    _(r[:auth_username]).must_equal 'backup'
+    _(status_of('sw1')[:auth_username]).must_equal 'backup'
   end
 
   it 'records the commit of a stored configuration' do

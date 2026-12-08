@@ -414,9 +414,9 @@ It needs the `sequel` gem and the database driver (`pg` for PostgreSQL,
 It maintains two tables, created when missing:
 
 * `oxidized_runs`: one row per run (node, group, model, status, error type and
-  reason, start, end, duration, commit of the stored configuration, and whether
-  the [fallback credentials](Configuration.md#fallback-credentials) were used
-  when available). A failed node is recorded once its retries are exhausted.
+  reason, start, end, duration, commit of the stored configuration, and the
+  position and user of the [credentials](Configuration.md#multiple-credentials)
+  used, when the input reports them). A failed node is recorded once its retries are exhausted.
 * `oxidized_node_status`: one row per node with its last run, last success, last
   failure, last configuration change, number of consecutive failures and last
   error.

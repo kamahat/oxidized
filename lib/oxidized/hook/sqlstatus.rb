@@ -68,7 +68,8 @@ class SqlStatus < Oxidized::Hook
       String :status, null: false
       String :err_type
       String :err_reason
-      TrueClass :fallback_used, default: false
+      Integer :auth_index
+      String :auth_username
       String :commitref
       Time :start
       Time :end
@@ -91,7 +92,8 @@ class SqlStatus < Oxidized::Hook
       Integer :consecutive_failures, default: 0, null: false
       String :err_type
       String :err_reason
-      TrueClass :fallback_used, default: false
+      Integer :auth_index
+      String :auth_username
       Time :updated_at
     end
   end
@@ -107,7 +109,8 @@ class SqlStatus < Oxidized::Hook
       status:        job.status.to_s,
       err_type:      success ? nil : node.err_type,
       err_reason:    success ? nil : node.err_reason.to_s[0, ERR_REASON_MAX],
-      fallback_used: fallback_used?(node),
+      auth_index:    auth_index(node),
+      auth_username: auth_username(node),
       start:         job.start,
       end:           job.end,
       duration:      job.time
@@ -129,7 +132,8 @@ class SqlStatus < Oxidized::Hook
       last_duration: run[:duration],
       err_type:      run[:err_type],
       err_reason:    run[:err_reason],
-      fallback_used: run[:fallback_used],
+      auth_index:    run[:auth_index],
+      auth_username: run[:auth_username],
       updated_at:    Time.now.utc
     }
     row[success ? :last_success : :last_failure] = run[:end]
@@ -197,7 +201,14 @@ class SqlStatus < Oxidized::Hook
     logger.debug "Purged #{deleted} run(s) older than #{days} days" if deleted.positive?
   end
 
-  def fallback_used?(node)
-    node.respond_to?(:fallback_used) ? node.fallback_used == true : false
+  # Position and user of the credentials used, when the input reports them
+  def auth_index(node)
+    node.respond_to?(:auth_index) ? node.auth_index : nil
+  end
+
+  def auth_username(node)
+    index = auth_index(node)
+    credentials = node.respond_to?(:auth) && node.auth.is_a?(Hash) ? node.auth[:credentials] : nil
+    index && credentials ? credentials.dig(index, 0) : nil
   end
 end
