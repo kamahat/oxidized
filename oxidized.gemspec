@@ -80,6 +80,6 @@ Gem::Specification.new do |s|
   s.add_development_dependency 'rubyzip',          '>= 2.3.2', '< 4'
   # Used by source/sql and hook/sqlstatus
   s.add_development_dependency 'sequel',           '>= 5.63.0', '< 6'
-  # Used by the unit tests of hook/sqlstatus
-  s.add_development_dependency 'sqlite3',          '>= 1.6', '< 3'
+  # Used by the unit tests of hook/sqlstatus. sqlite3 2.x does not build on Ruby 3.0
+  s.add_development_dependency 'sqlite3',          RUBY_VERSION < '3.1' ? '~> 1.7' : '>= 1.7'
 end
