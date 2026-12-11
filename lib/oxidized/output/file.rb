@@ -48,6 +48,8 @@ module Oxidized
           ::File.read ::File.join(cfg_dir, node_name)
         else
           path = Dir.glob(::File.join(::File.dirname(cfg_dir), '**', node_name)).first # fetch node in all groups
+          return nil unless path
+
           ::File.read path
         end
       rescue Errno::ENOENT

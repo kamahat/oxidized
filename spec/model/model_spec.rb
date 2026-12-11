@@ -446,3 +446,49 @@ describe 'Oxidized::Model' do
     end
   end
 end
+
+class InheritParentModel < Oxidized::Model
+  cmd(:all) { |cfg| cfg }
+  post { 'parent post' }
+  cfg(:ssh) { 'parent ssh' }
+end
+
+class InheritChildModel < InheritParentModel
+  cmd(:all) { |cfg| cfg }
+  cmd(:secret) { |cfg| cfg }
+  post { 'child post' }
+  cfg(:ssh) { 'child ssh' }
+end
+
+class InheritClearParentModel < Oxidized::Model
+  cmd(:all) { |cfg| cfg }
+end
+
+class InheritClearChildModel < InheritClearParentModel
+  cmd(:all, clear: true) { |cfg| cfg.upcase }
+end
+
+describe 'Oxidized::Model subclassing' do
+  it 'does not add the blocks of a subclass to its parent model' do
+    _(InheritParentModel.cmds[:all].size).must_equal 1
+    _(InheritParentModel.cmds[:secret].size).must_equal 0
+    _(InheritParentModel.procs[:post].size).must_equal 1
+    _(InheritParentModel.cfgs['ssh'].size).must_equal 1
+    _(InheritChildModel.cmds[:all].size).must_equal 2
+    _(InheritChildModel.procs[:post].size).must_equal 2
+    _(InheritChildModel.cfgs['ssh'].size).must_equal 2
+  end
+
+  it 'does not clear the blocks of the parent model' do
+    _(InheritClearParentModel.cmds[:all].size).must_equal 1
+    _(InheritClearChildModel.cmds[:all].size).must_equal 1
+  end
+end
+
+describe 'Oxidized::Model#xmlcomment' do
+  it 'comments each line once' do
+    model = TestModel.new
+    _(model.xmlcomment("a\nb--c\n")).must_equal "<!-- a -->\n<!-- b- -c -->\n"
+  end
+end
+

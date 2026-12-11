@@ -95,17 +95,7 @@ module Oxidized
           return false
         end
 
-        crashdir  = File.expand_path(Oxidized.config.crash.directory)
-        crashfile = Oxidized.config.crash.hostnames? ? name : ip.to_s
-        FileUtils.mkdir_p(crashdir) unless File.directory?(crashdir)
-
-        File.open File.join(crashdir, crashfile), 'w' do |fh|
-          fh.puts Time.now.utc
-          fh.puts e.message + ' [' + e.class.to_s + ']'
-          fh.puts '-' * 50
-          fh.puts e.backtrace
-        end
-        logger.error '%s raised %s with msg "%s", %s saved' % [ip, e.class, e.message, crashfile]
+        write_crashfile e
         @err_type = e.class.to_s
         @err_reason = e.message.to_s
         false
@@ -120,7 +110,8 @@ module Oxidized
         group:     @group,
         model:     @model.class.to_s,
         last:      nil,
-        vars:      @vars,
+        # vars may hold secrets (enable password, ...)
+        vars:      @vars.to_h { |key, value| [key, Redact.value(key, value)] },
         mtime:     @stats.mtime
       }
       h[:full_name] = [@group, @name].join('/') if @group
@@ -263,8 +254,26 @@ module Oxidized
       value
     end
 
+    def write_crashfile(err)
+      crashdir  = File.expand_path(Oxidized.config.crash.directory)
+      crashfile = (Oxidized.config.crash.hostnames? ? name : ip).to_s.tr('/', '_')
+      FileUtils.mkdir_p(crashdir) unless File.directory?(crashdir)
+
+      File.open File.join(crashdir, crashfile), 'w' do |fh|
+        fh.puts Time.now.utc
+        fh.puts err.message + ' [' + err.class.to_s + ']'
+        fh.puts '-' * 50
+        fh.puts err.backtrace
+      end
+      logger.error '%s raised %s with msg "%s", %s saved' % [ip, err.class, err.message, crashfile]
+    rescue SystemCallError => e
+      # a crashfile that cannot be written must not stop the job thread
+      logger.error "Cannot write the crashfile for #{ip}: #{e.class}: #{e.message}"
+    end
+
     def git_type(opt)
-      type = opt[:output] || Oxidized.config.output.default
+      # the output may be set for the node, its group or its model
+      type = resolve_key :output, opt, Oxidized.config.output.default
       return nil unless type[0..2] == "git"
 
       type

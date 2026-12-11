@@ -14,7 +14,7 @@ module Oxidized
           time:  job.time
         }
         @stats[job.status] ||= []
-        @stats[job.status].shift if @stats[job.status].size > @history_size
+        @stats[job.status].shift if @stats[job.status].size >= @history_size
         @stats[job.status].push stat
         @stats[:counter][job.status] += 1
       end

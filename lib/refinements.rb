@@ -14,14 +14,14 @@ module Refinements
     def cut_head(lines = 1)
       return "" if length.zero?
 
-      each_line.to_a[lines..].join
+      (each_line.to_a[lines..] || []).join
     end
 
     # @return [String] copy of self with first and last lines removed
     def cut_both(head = 1, tail = 1)
       return "" if length.zero?
 
-      each_line.to_a[head..(-1 - tail)].join
+      (each_line.to_a[head..(-1 - tail)] || []).join
     end
 
     # sets @cmd and @name unless @name is already set
