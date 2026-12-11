@@ -18,6 +18,7 @@ class StoneOS < Oxidized::Model
 
   cmd 'show configuration running' do |cfg|
     cfg.gsub! /^Building configuration.*$/, ''
+    cfg
   end
 
   cmd 'show version' do |cfg|

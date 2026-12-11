@@ -5,6 +5,7 @@ require_relative 'edgecos'
 
 Supermicro = EdgeCOS
 
-logger.warn "Using deprecated model supermicro, use edgecos instead."
+# logger is not defined at the top level: a NameError here stopped the loading of every node
+Oxidized.logger.warn "Using deprecated model supermicro, use edgecos instead."
 
 # Deprecated

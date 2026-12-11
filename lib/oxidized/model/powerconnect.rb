@@ -19,6 +19,7 @@ class PowerConnect < Oxidized::Model
   cmd :secret do |cfg|
     cfg.gsub! /^((?:enable |username \S+ )?password (?:level\s\d{1,2} |encrypted ){,2})\S+(.*)/, '\1<hidden>\2'
     cfg.gsub! /^(tacacs-server key) \S+/, '\\1 <secret hidden>'
+    cfg.gsub! /^(snmp-server community) \S+(.*)/, '\\1 <secret hidden>\\2'
     cfg
   end
 
@@ -34,7 +35,7 @@ class PowerConnect < Oxidized::Model
   end
 
   cmd 'show running-config' do |cfg|
-    cfg.sub(/^(sflow \S+ destination owner \S+ timeout )\d+$/, '! \1<timeout>') # Remove changing timeout
+    cfg.gsub(/^(sflow \S+ destination owner \S+ timeout )\d+$/, '! \1<timeout>') # Remove changing timeouts
   end
 
   cfg :telnet, :ssh do

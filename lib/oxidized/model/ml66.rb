@@ -9,7 +9,7 @@ class ML66 < Oxidized::Model
   end
 
   cmd 'show version' do |cfg|
-    cfg.gsub! "Uptime", ''
+    cfg.gsub!(/^.*Uptime.*\n/, '')
     comment cfg
   end
 

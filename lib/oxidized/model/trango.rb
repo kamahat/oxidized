@@ -9,6 +9,7 @@ class Trango < Oxidized::Model
   cmd 'sysinfo' do |cfg|
     out = []
     comments = []
+    speed = nil # [Speed] and [Auto Rate Shift] are on different lines
     cfg.each_line do |line|
       if line =~ /\[Opmode\] (off|on) \[Default Opmode\] (off|on)/
         out << ("opmode " + Regexp.last_match[1])
