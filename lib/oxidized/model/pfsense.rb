@@ -9,7 +9,7 @@ class PfSense < Oxidized::Model
     cfg.gsub! /(\s+<lighttpd_ls_password>).+?(<\/lighttpd_ls_password>)/, '\\1[secret hidden]\\2'
     # private keys and shared secrets (certificates, VPN, LDAP, RADIUS)
     %w[prv pre-shared-key shared_key tls ldap_bindpw radius_secret].each do |tag|
-      cfg.gsub! %r{(<#{tag}>).+?(</#{tag}>)}m, '\\1[secret hidden]\\2'
+      cfg.gsub! /(<#{tag}>).+?(<\/#{tag}>)/m, '\\1[secret hidden]\\2'
     end
     cfg
   end
