@@ -25,6 +25,7 @@ class SmartCS < Oxidized::Model
   cmd 'show config' do |cfg|
     # remove "Press SPACE for another page" add SPACE(\s)
     cfg.gsub! /\s{5,}/, ""
+    cfg
   end
 
   cfg :telnet, :ssh do

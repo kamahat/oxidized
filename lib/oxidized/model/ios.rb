@@ -34,7 +34,8 @@ class IOS < Oxidized::Model
     cfg.gsub! /^(.*wpa-psk ascii \d) (\S+)/, '\\1 <secret hidden>'
     cfg.gsub! /^(.*key 7) (\d.+)/, '\\1 <secret hidden>'
     cfg.gsub! /^(tacacs-server (.+ )?key) .+/, '\\1 <secret hidden>'
-    cfg.gsub! /^(crypto isakmp key) (\S+) (.*)/, '\\1 <secret hidden> \\3'
+    # the key may be preceded by its type (0 or 6)
+    cfg.gsub! /^(crypto isakmp key(?: [06])?) (\S+) (.*)/, '\\1 <secret hidden> \\3'
     cfg.gsub! /^( +ip ospf message-digest-key \d+ md5) .+/, '\\1 <secret hidden>'
     cfg.gsub! /^( +ip ospf authentication-key) .+/, '\\1 <secret hidden>'
     cfg.gsub! /^( +neighbor \S+ password) .+/, '\\1 <secret hidden>'
@@ -146,9 +147,11 @@ class IOS < Oxidized::Model
           /^! (Last|No) configuration change (at|since)(?!.*\d+ by \S+$)/
         ]
       end
-      cfg.gsub! /^ tunnel mpls traffic-eng bandwidth[^\n]*\n*(
-                    (?: [^\n]*\n*)*
-                    tunnel mpls traffic-eng auto-bw)/mx, '\1'
+      # literal spaces must be escaped under /x; one line per repetition keeps
+      # the matching linear
+      cfg.gsub! /^\ tunnel\ mpls\ traffic-eng\ bandwidth[^\n]*\n(
+                    (?:\ [^\n]*\n)*?
+                    \ tunnel\ mpls\ traffic-eng\ auto-bw)/x, '\1'
       # get rid of values of custom SNMP OID's
       cfg.gsub! /^(\s+expression) \d+$/, '\\1 <value removed>'
       cfg

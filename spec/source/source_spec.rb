@@ -28,5 +28,10 @@ describe Oxidized::Source do
     it 'returns map value for existing regexp key' do
       _(@source.map_model('foo procurve1234 bar')).must_equal 'procurve'
     end
+
+    it 'returns its argument for a nil or non-String value' do
+      _(@source.map_model(nil)).must_be_nil
+      _(@source.map_model(42)).must_equal 42
+    end
   end
 end

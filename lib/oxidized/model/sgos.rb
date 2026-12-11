@@ -24,6 +24,8 @@ class SGOS < Oxidized::Model
   cmd :secret do |cfg|
     cfg.gsub! /^(security hashed-enable-password).*/, '\\1 <secret hidden>'
     cfg.gsub! /^(security hashed-password).*/, '\\1 <secret hidden>'
+    # the keyrings are fetched unencrypted: drop their private keys
+    cfg.gsub! /-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----/m, '<private key removed>'
     cfg
   end
 

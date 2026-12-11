@@ -48,6 +48,10 @@ module Oxidized
           raise Oxidized::OxidizedError,
                 "if using pagination, 'pagination_key_name' setting must be set"
         end
+        unless @cfg.hosts_location?
+          raise Oxidized::OxidizedError,
+                "if using pagination, 'hosts_location' setting must be set (e.g. results for NetBox)"
+        end
 
         next_key = @cfg.pagination_key_name
         # Process the initial batch first

@@ -62,7 +62,8 @@ class Procurve < Oxidized::Model
     cfg.gsub! /^(encrypted-password \S+(?: user-name "[^"]*")?) \S+(.*)/, '\\1 <secret hidden>\\2'
 
     # RADIUS/TACACS shared secrets (key or encrypt-credentials encrypted-key)
-    cfg.gsub! /^(radius-server host \S+ (?:encrypted-)?key) \S+(.*)/, '\\1 <secret hidden>\\2'
+    # the key may follow other options (auth-port, acct-port...)
+    cfg.gsub! /^(radius-server host \S+ (?:\S+ \S+ )*?(?:encrypted-)?key) \S+(.*)/, '\\1 <secret hidden>\\2'
     cfg.gsub! /^(radius-server (?:encrypted-)?key).*/, '\\1 <configuration removed>'
     cfg.gsub! /^(tacacs-server host \S+ (?:encrypted-)?key) \S+(.*)/, '\\1 <secret hidden>\\2'
     cfg.gsub! /^(tacacs-server (?:encrypted-)?key).*/, '\\1 <secret hidden>'

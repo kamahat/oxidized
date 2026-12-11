@@ -41,7 +41,8 @@ class OpenWrt < Oxidized::Model
           logger.debug "Exporting uci config - #{filename}"
           if vars(:remove_secret) && !(non_sensitive_files.include? filename)
             logger.debug "Scrubbing uci config - #{filename}"
-            uciexport.gsub!(/^(\s+option\s+(password|key)\s+')[^']+'/, '\\1<secret hidden>\'')
+            # password, key and their variants (private_key, preshared_key, sae_password, auth_secret...)
+            uciexport.gsub!(/^(\s+option\s+\w*(?:password|key|secret)\s+')[^']+'/, '\\1<secret hidden>\'')
           end
           cfg << uciexport
         end

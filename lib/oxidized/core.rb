@@ -86,6 +86,10 @@ module Oxidized
     def reload
       logger.info("Reloading node list")
       @worker.reload
+    rescue StandardError => e
+      # keep the current node list instead of stopping Oxidized
+      logger.error "Reloading the node list failed, keeping the current list: #{e.class}: #{e.message}"
+    ensure
       @need_reload = false
     end
 

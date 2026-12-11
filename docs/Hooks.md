@@ -180,10 +180,13 @@ hooks:
 
 ### Using groups
 
-When using groups and `single_repo` is set to `true` (default) in the
-configuration section output/git, `remote_repo` must be a dictionary mapping
-group names to remote repositories. Groups not listed in the dictionary are
-silently skipped.
+When using groups without `single_repo` in the configuration section
+output/git (the default: one repository per group), `remote_repo` must be a
+dictionary mapping group names to remote repositories. Groups not listed in
+the dictionary are silently skipped.
+
+With `single_repo: true`, all groups share one repository: use a single
+`remote_repo` URL, as a dictionary would push every group to every remote.
 
 Each entry can be either a plain URL string:
 

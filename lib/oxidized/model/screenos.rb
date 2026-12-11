@@ -12,7 +12,7 @@ class ScreenOS < Oxidized::Model
   end
 
   cmd :secret do |cfg|
-    cfg.gsub! /^(set admin name) .*|^(set admin password) .*/, '\\1 <removed>'
+    cfg.gsub! /^(set admin (?:name|password)) .*/, '\\1 <removed>'
     cfg.gsub! /^(set admin user .* password) .* (.*)/, '\\1 <removed> \\2'
     cfg.gsub! /(secret|password|preshare) .*/, '\\1 <secret hidden>'
     cfg
@@ -30,8 +30,8 @@ class ScreenOS < Oxidized::Model
   end
 
   cfg :telnet do
-    username '/^login:/'
-    password '/^password:/'
+    username /^login:/
+    password /^password:/
   end
 
   cfg :telnet, :ssh do

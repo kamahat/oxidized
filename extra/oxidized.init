@@ -39,7 +39,7 @@ do_start()
 do_stop()
 {
         start-stop-daemon --oknodo --stop --quiet -v --pidfile $PIDFILE \
-        --chuid $USER --retry KILL/10
+        --chuid $USER --retry TERM/30/KILL/5
 }
 
 case "$1" in

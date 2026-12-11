@@ -22,7 +22,7 @@ class ZyNOS < Oxidized::Model
 
   # ignore copyright motd
   expect /^(Copyright .*)\n^([\w.@()\-<]+[#>]\s?)$/ do
-    send '\n'
+    send "\n"
     ""
   end
 

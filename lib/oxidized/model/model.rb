@@ -37,8 +37,12 @@ module Oxidized
         else # we're subclassing some existing model, take its variables
           instance_variables.each do |var|
             iv = instance_variable_get(var)
-            klass.instance_variable_set var, iv.dup
-            @cmd[:cmd] = iv[:cmd].dup if var.to_s == "@cmd"
+            copy = iv.dup
+            # @cmd, @cfg and @procs map keys to arrays of blocks: give the
+            # subclass its own arrays, so that adding blocks to it does not
+            # change the parent model
+            copy.each_key { |key| copy[key] = copy[key].dup } if copy.is_a?(Hash)
+            klass.instance_variable_set var, copy
           end
         end
       end
@@ -190,8 +194,8 @@ module Oxidized
       # any double hyphens, by replacing any - that is followed by another -
       # with '- '
       data = String.new('')
-      str.each_line do |_line|
-        data << '<!-- ' << str.gsub(/-(?=-)/, '- ').chomp << " -->\n"
+      str.each_line do |line|
+        data << '<!-- ' << line.gsub(/-(?=-)/, '- ').chomp << " -->\n"
       end
       data
     end

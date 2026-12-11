@@ -19,6 +19,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - fastiron: accept factory-default Ruckus ICX system names, which contain a space, as a prompt. Fixes #3893 (@lidongze1002)
 - aoscx: normalize the padding after hidden temperatures, so values crossing 10 °C no longer produce a diff (@steveneppler)
 - support: redact the `pass` key of the http source (@Mitchx-Dev)
+- nodes: `/reload?node=<name>` updates that node instead of replacing the whole list with it; a reload that returns no node, or fails, keeps the current list; obsolete nodes are not cleaned when some nodes could not be loaded (@kamahat)
+- nodes: a reloaded node keeps its running state, retries, last error and `/next` requester; load errors no longer log the node credentials; `vars` are redacted in the REST API (@kamahat)
+- model: a subclass of a model no longer adds its blocks to its parent model (@kamahat)
+- worker: `output_store_mode: on_significant` no longer crashes on the first backup of a node; an unwritable crashfile no longer stops Oxidized; stats keep `history_size` entries (@kamahat)
+- refinements: `cut_head`/`cut_both` return an empty string on short outputs; `xmlcomment` comments each line once (@kamahat)
+- input: SSH and telnet sessions are closed when a fetch or a login fails; credentials and URL queries are not logged at debug level; string `auth_methods` and empty port variables are handled; `input.http.timeout` is honoured (@kamahat)
+- output: gitcrypt creates group directories, reports changes correctly and locks the repository again; the http output handles `headers`, status codes and connection errors (@kamahat)
+- source: `model_map`/`group_map` regexps accept empty values; HTTP pagination requires `hosts_location` (@kamahat)
+- hooks: exec runs Array commands and stops the whole process group on timeout; githubrepo logs rejected pushes; slackdiff sends the size in bytes (@kamahat)
+- models: secrets left in backups with `remove_secret` (aoscx, asa, asyncos, comware, eatonnetwork, edgeos, ftos, gaiaos, h3c, ios, iosxr, lenovonos, netgear, nodegrid, oneos, openwrt, os10, pfsense, powerconnect, procurve, sgos, unifiap); empty or crashing backups (adtran, exalink, linksyssrw, smartcs, stoneos, supermicro); broken logins, prompts and filters (acsw, dellx, enterasys, fiberdriver, ios, ml66, raisecom, routeros, screenos, speedtouch, trango, vrp, zynos) (@kamahat)
+- extra: syslog.rb survives malformed messages, the nagios check reports unknown nodes, auto-reload-config.runit reports failed reloads, device2yaml parses user@domain@host (@kamahat)
 
 
 ## [0.38.0 - 2026-11-16]

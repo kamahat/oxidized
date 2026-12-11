@@ -10,7 +10,7 @@ class SpeedTouch < Oxidized::Model
   end
 
   cmd ':env list' do |cfg|
-    cfg.each_line.select do |line|
+    cfg = cfg.each_line.select do |line|
       (not line.match /:env list$/) &&
         (not line.match /{\w+}=>$/)
     end.join

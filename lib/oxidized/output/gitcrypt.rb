@@ -3,6 +3,7 @@ module Oxidized
     class GitCrypt < Output
       using Refinements
       class GitCryptError < OxidizedError; end
+      require 'fileutils'
       begin
         require 'git'
       rescue LoadError
@@ -95,12 +96,14 @@ module Oxidized
         unlock repo
         index = repo.index
         # Empty repo ?
-        raise 'Empty git repo' if ::File.exist?(index.path)
+        raise 'Empty git repo' unless ::File.exist?(index.path)
 
-        ::File.read path
-        lock repo
+        ::File.read ::File.join(repo.dir.path, path)
       rescue StandardError
         'node not found'
+      ensure
+        # never leave the configurations decrypted in the work tree
+        lock repo if repo.is_a?(::Git::Base)
       end
 
       # give a hash of all oid revision for the given node, and the date of the commit
@@ -124,6 +127,8 @@ module Oxidized
         tab
       rescue StandardError
         'node not found'
+      ensure
+        lock repo if repo.is_a?(::Git::Base)
       end
 
       # give the blob of a specific revision
@@ -135,7 +140,7 @@ module Oxidized
       rescue StandardError
         'version not found'
       ensure
-        lock repo
+        lock repo if repo.is_a?(::Git::Base)
       end
 
       # give a hash with the patch of a diff between 2 revision and the stats (added and deleted lines)
@@ -151,7 +156,7 @@ module Oxidized
       rescue StandardError
         'no diffs'
       ensure
-        lock repo
+        lock repo if repo.is_a?(::Git::Base)
       end
 
       private
@@ -201,13 +206,19 @@ module Oxidized
         grepo.config('user.email', email)
         grepo.chdir do
           unlock grepo
+          # the group directory does not exist on the first store of a group
+          FileUtils.mkdir_p(::File.dirname(file))
           ::File.write(file, data)
           grepo.add(file)
+          # return whether a commit was made, not the result of lock
           if grepo.status[file].nil? || !grepo.status[file].type.nil?
             grepo.commit(msg)
             @commitref = grepo.log(1).first.objectish
             true
+          else
+            false
           end
+        ensure
           lock grepo
         end
       end

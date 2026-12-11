@@ -46,15 +46,17 @@ module Oxidized
         append_all_supported_algorithms: true,
         password:                        @node.auth[:password],
         timeout:                         @node.timeout,
-        port:                            (vars(:ssh_port) || 22).to_i,
+        port:                            (blank_to_nil(vars(:ssh_port)) || 22).to_i,
         forward_agent:                   false
       }
 
       auth_methods = vars(:auth_methods) || %w[none publickey password]
+      # a per-node value from a CSV or SQL source is a String
+      auth_methods = auth_methods.split(/,\s*/) if auth_methods.is_a?(String)
       ssh_opts[:auth_methods] = auth_methods
       logger.debug "AUTH METHODS::#{auth_methods}"
 
-      proxy = make_ssh_proxy_command(vars(:ssh_proxy), vars(:ssh_proxy_port), must_secure?)
+      proxy = make_ssh_proxy_command(vars(:ssh_proxy), blank_to_nil(vars(:ssh_proxy_port)), must_secure?)
       # net-ssh 8 raises ArgumentError on nil option values
       ssh_opts[:proxy]             = proxy                                      if proxy
       ssh_opts[:keys]              = [vars(:ssh_keys)].flatten                  if vars(:ssh_keys)
@@ -79,6 +81,11 @@ module Oxidized
       ssh_opts[:logger] = ssh_logger
 
       ssh_opts
+    end
+
+    # an empty optional column of a CSV source gives "", not nil
+    def blank_to_nil(value)
+      value.is_a?(String) && value.strip.empty? ? nil : value
     end
 
     def must_secure?

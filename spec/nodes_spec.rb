@@ -92,4 +92,73 @@ describe Oxidized::Nodes do
       _(before).must_equal @nodes.size
     end
   end
+
+  describe '#load' do
+    before do
+      # built before Oxidized.mgr is stubbed: Node.new loads the model through it
+      @fresh = Oxidized::Node.new(name: 'kes2-rr1.tku', input: 'ssh', output: 'git', model: 'junos',
+                                  username: 'alma', password: 'armud', prompt: 'test_prompt')
+      @source = mock('source')
+      source_class = mock('source class')
+      source_class.stubs(:new).returns(@source)
+      mgr = mock('manager')
+      mgr.stubs(:add_source).returns(true)
+      mgr.stubs(:source).returns(Hash.new(source_class))
+      Oxidized.stubs(:mgr).returns(mgr)
+      Oxidized::Nodes.logger.stubs(:info)
+    end
+
+    it 'keeps the other nodes when it reloads a single node' do
+      @source.stubs(:load).returns([{ name: 'kes2-rr1.tku' }])
+      Oxidized::Node.stubs(:new).returns(@fresh)
+      Oxidized::Output.expects(:clean_obsolete_nodes).never
+      old = @nodes.find { |n| n.name == 'kes2-rr1.tku' }
+
+      @nodes.load('kes2-rr1.tku')
+
+      _(@nodes.size).must_equal @nodes_org.size
+      node = @nodes.find { |n| n.name == 'kes2-rr1.tku' }
+      _(node).must_be_same_as @fresh
+      _(node.stats).must_be_same_as old.stats
+    end
+
+    it 'keeps the current list when the source returns no node' do
+      @source.stubs(:load).returns([])
+      Oxidized::Nodes.logger.expects(:error)
+      Oxidized::Output.expects(:clean_obsolete_nodes).never
+
+      @nodes.load
+
+      _(@nodes.size).must_equal @nodes_org.size
+    end
+
+    it 'does not clean obsolete nodes when a node failed to load' do
+      @source.stubs(:load).returns([{ name: 'kes2-rr1.tku', password: 'armud' }, { name: 'new.node' }])
+      Oxidized::Node.stubs(:new).returns(@fresh).then.raises(Oxidized::ModelNotFound, 'not found')
+      Oxidized::Nodes.logger.expects(:error).with { |msg| msg.include?('new.node') && !msg.include?('armud') }
+      Oxidized::Nodes.logger.expects(:warn)
+      Oxidized::Output.expects(:clean_obsolete_nodes).never
+
+      @nodes.load
+
+      _(@nodes.map(&:name)).must_equal ['kes2-rr1.tku']
+    end
+
+    it 'cleans obsolete nodes after a complete load' do
+      @source.stubs(:load).returns([{ name: 'kes2-rr1.tku' }])
+      Oxidized::Node.stubs(:new).returns(@fresh)
+      Oxidized::Output.expects(:clean_obsolete_nodes).once
+
+      @nodes.load
+    end
+  end
+
+  describe 'Oxidized::Node::Stats' do
+    it 'keeps history_size entries per status' do
+      job = Struct.new(:start, :end, :time, :status).new(Time.now.utc, Time.now.utc, 1, :fail)
+      stats = Oxidized::Node::Stats.new
+      12.times { stats.add job }
+      _(stats.get(:fail).size).must_equal Oxidized::Node::Stats::MAX_STAT
+    end
+  end
 end

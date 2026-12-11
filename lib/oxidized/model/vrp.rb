@@ -33,19 +33,19 @@ class VRP < Oxidized::Model
   cmd 'display version' do |cfg|
     comment cfg.reject_lines [
       /uptime/,
-      /^\d\d\d\d-\d\d-\d\d \d\d:\d\d:\d\d(\.\d\d\d)? ?(\+\d\d:\d\d)?$/
+      /^\d\d\d\d-\d\d-\d\d \d\d:\d\d:\d\d(\.\d\d\d)? ?([+-]\d\d:\d\d)?$/
     ]
   end
 
   cmd 'display device' do |cfg|
     comment cfg.reject_lines [
-      /^\d\d\d\d-\d\d-\d\d \d\d:\d\d:\d\d(\.\d\d\d)? ?(\+\d\d:\d\d)?$/
+      /^\d\d\d\d-\d\d-\d\d \d\d:\d\d:\d\d(\.\d\d\d)? ?([+-]\d\d:\d\d)?$/
     ]
   end
 
   cmd 'display current-configuration all' do |cfg|
     cfg.reject_lines [
-      /^\d\d\d\d-\d\d-\d\d \d\d:\d\d:\d\d(\.\d\d\d)? ?(\+\d\d:\d\d)?$/
+      /^\d\d\d\d-\d\d-\d\d \d\d:\d\d:\d\d(\.\d\d\d)? ?([+-]\d\d:\d\d)?$/
     ]
   end
 end

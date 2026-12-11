@@ -9,10 +9,13 @@ critical = false
 pending = false
 critical_nodes = []
 pending_nodes = []
+found = false
 
 json = JSON.parse(URI("http://localhost:8888/nodes.json").open(&:read))
 json.each do |node|
   next if !ARGV.empty? && (ARGV[0] != node['name'])
+
+  found = true
 
   if node['last'].nil?
     pending_nodes << node['name']
@@ -23,7 +26,11 @@ json.each do |node|
   end
 end
 
-if critical
+if !ARGV.empty? && !found
+  # a renamed or removed node must not be reported as backed up
+  puts '[UNKNOWN] Node ' + ARGV[0] + ' not found in Oxidized'
+  exit 3
+elsif critical
   puts '[CRIT] Unable to backup: ' + critical_nodes.join(',')
   exit 2
 elsif pending

@@ -14,6 +14,8 @@ class OS10 < Oxidized::Model
 
   cmd :secret do |cfg|
     cfg.gsub! /(password )(\S+)/, '\1<secret hidden>'
+    cfg.gsub! /^(snmp-server community) \S+(.*)/, '\1 <secret hidden>\2'
+    cfg.gsub! /^((?:radius|tacacs)-server host .*key(?: \d+)?) \S+/, '\1 <secret hidden>'
     cfg
   end
 
