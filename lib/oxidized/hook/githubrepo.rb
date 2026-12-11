@@ -42,6 +42,7 @@ class GithubRepo < Oxidized::Hook
           logger.error "Push of #{ref} to #{url} rejected: #{error}" if error
         end
       end
+      result
     rescue Rugged::NetworkError => e
       if e.message == 'unsupported URL protocol'
         logger.warn "Rugged does not support the git URL '#{url}'."
