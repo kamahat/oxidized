@@ -22,7 +22,7 @@ module Oxidized
       require "uri"
       require "json"
 
-      def store(node, outputs, opt = {})
+      def store(node, outputs, opt = {}) # rubocop:disable Naming/PredicateMethod
         @commitref = nil
         uri = URI.parse @cfg.url
         http = Net::HTTP.new uri.host, uri.port

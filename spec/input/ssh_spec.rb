@@ -134,8 +134,8 @@ describe Oxidized::SSH do
     it "ignores an empty ssh_proxy_port" do
       @node.vars["ssh_proxy"] = 'jump.example.com'
       @node.vars["ssh_proxy_port"] = ''
-      _(@ssh.make_ssh_opts[:proxy].command_line_template).must_equal 'ssh -o StrictHostKeyChecking=no ' \
-                                                                      'jump.example.com -W [%h]:%p'
+      expected = 'ssh -o StrictHostKeyChecking=no jump.example.com -W [%h]:%p'
+      _(@ssh.make_ssh_opts[:proxy].command_line_template).must_equal expected
     end
   end
 

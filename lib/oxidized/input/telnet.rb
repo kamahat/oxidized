@@ -29,7 +29,7 @@ module Oxidized
       rescue Timeout::Error
         # close the session: the job ends without calling disconnect
         @text_debug&.close
-        (@telnet.close rescue true) # rubocop:disable Style/RedundantParentheses
+        (@telnet.close rescue true)
         raise PromptUndetect, ['unable to detect prompt:', @node.prompt].join(' ')
       end
       connected?
