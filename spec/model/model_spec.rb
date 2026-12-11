@@ -491,4 +491,3 @@ describe 'Oxidized::Model#xmlcomment' do
     _(model.xmlcomment("a\nb--c\n")).must_equal "<!-- a -->\n<!-- b- -c -->\n"
   end
 end
-
