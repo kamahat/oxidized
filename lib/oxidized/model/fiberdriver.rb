@@ -1,7 +1,7 @@
 class FiberDriver < Oxidized::Model
   using Refinements
 
-  prompt /\w+#/
+  prompt /^([\w.@()-]+#\s?)$/
   comment "! "
 
   cmd :all do |cfg|

@@ -10,7 +10,7 @@ class Exalink < Oxidized::Model
   end
 
   cmd 'show version' do |cfg|
-    comment cfg.reject_lines /uptime/i
+    comment cfg.reject_lines [/uptime/i]
   end
 
   cmd 'show port' do |cfg|

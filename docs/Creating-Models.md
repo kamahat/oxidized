@@ -387,7 +387,7 @@ end
 ```
 
 ```ruby
-cmd :ssh, prepend: true do
+cfg :ssh, prepend: true do
   # ... "(code that should run first, before any code in the existing :ssh definition in the model)" ...
 end
 ```

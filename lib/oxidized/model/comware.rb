@@ -23,6 +23,8 @@ class Comware < Oxidized::Model
     cfg.gsub! /^( snmp-agent community).*/, '\\1 <configuration removed>'
     cfg.gsub! /(password hash).*/, '\\1 <configuration removed>'
     cfg.gsub! /^( password cipher).*/, '\\1 <configuration removed>'
+    # super password level N cipher|simple, local-user password simple
+    cfg.gsub! /^(\s*(?:super )?password(?: level \d+| role \S+)? (?:cipher|simple)) \S+/, '\\1 <configuration removed>'
     cfg.gsub! /(key (authentication )?cipher) \S+/, '\\1 <configuration removed>'
     cfg.gsub! /(cipher authentication-mode (md5|sha)).\S+ (privacy-mode (des56|3des|aes\d{0,3})) .\S+/, '\\1 <auth-pass> \\3 <priv-pass>'
     cfg

@@ -6,8 +6,9 @@ class AsyncOS < Oxidized::Model
   comment '! '
 
   # Select passphrase display option
+  # 1 = masked passphrases (remove_secret), 3 = plain passphrases
   expect /\[\S+\]>\s/ do |data, re|
-    send "3\n"
+    send(vars(:remove_secret) ? "1\n" : "3\n")
     data.sub re, ''
   end
 
@@ -30,7 +31,7 @@ class AsyncOS < Oxidized::Model
     cfg.gsub! "loadconfig command)", ''
     cfg.gsub! /2. Encrypt passphrases/, ''
     cfg.gsub! /3. Plain passphrases/, ''
-    cfg.gsub! /^3$/, ''
+    cfg.gsub! /^[13]$/, ''
     # Delete space
     cfg.gsub! /\n\s{25,26}/, ''
     # Delete after line
