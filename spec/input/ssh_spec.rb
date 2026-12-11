@@ -120,6 +120,23 @@ describe Oxidized::SSH do
     it "does not set proxy without ssh_proxy" do
       _(@ssh.make_ssh_opts).wont_include :proxy
     end
+
+    it "splits auth_methods given as a String" do
+      @node.vars["auth_methods"] = 'publickey, password'
+      _(@ssh.make_ssh_opts[:auth_methods]).must_equal %w[publickey password]
+    end
+
+    it "uses port 22 when ssh_port is empty" do
+      @node.vars["ssh_port"] = ''
+      _(@ssh.make_ssh_opts[:port]).must_equal 22
+    end
+
+    it "ignores an empty ssh_proxy_port" do
+      @node.vars["ssh_proxy"] = 'jump.example.com'
+      @node.vars["ssh_proxy_port"] = ''
+      _(@ssh.make_ssh_opts[:proxy].command_line_template).must_equal 'ssh -o StrictHostKeyChecking=no ' \
+                                                                      'jump.example.com -W [%h]:%p'
+    end
   end
 
   describe "#make_ssh_proxy_command" do

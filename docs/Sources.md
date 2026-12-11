@@ -209,7 +209,8 @@ source:
     secure: false
 ```
 
-HTTP source also supports pagination. Two settings must be enabled. (`pagination` as a bool and `pagination_key_name` as a string)
+HTTP source also supports pagination. Three settings must be set: `pagination` (a bool), `pagination_key_name` (a string)
+and `hosts_location` (where the nodes are in each page, `results` for NetBox).
 The `pagination_key_name` setting is the key name that an api returns to find the url of the next page.
 
 **Disclaimer**: currently only tested with netbox as the source
@@ -220,4 +221,5 @@ source:
   http:
     pagination: true
     pagination_key_name: 'next'
+    hosts_location: results
 ```

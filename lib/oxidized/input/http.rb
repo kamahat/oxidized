@@ -63,14 +63,15 @@ module Oxidized
       uri = get_uri(path)
       http_method = method.to_s.upcase
 
-      logger.debug "Making #{http_method} request to: #{uri}"
+      # the query may hold credentials (e.g. API keygen): never log it
+      logger.debug "Making #{http_method} request to: #{uri_for_log(uri)}"
 
       ssl_verify = Oxidized.config.input.http.ssl_verify? ? OpenSSL::SSL::VERIFY_PEER : OpenSSL::SSL::VERIFY_NONE
 
       res = make_request(uri, ssl_verify, extra_headers, method: method, body: body)
 
       if res.code == '401' && res['www-authenticate']&.include?('Digest')
-        uri.user = @username
+        uri.user = URI.encode_www_form_component(@username)
         uri.password = URI.encode_www_form_component(@password)
         logger.debug "Server requires Digest authentication"
 
@@ -89,7 +90,8 @@ module Oxidized
     end
 
     def make_request(uri, ssl_verify, extra_headers = {}, method: :get, body: nil)
-      Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", verify_mode: ssl_verify) do |http|
+      Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", verify_mode: ssl_verify,
+                                              **timeouts) do |http|
         req_class = case method
                     when :get
                       Net::HTTP::Get
@@ -109,6 +111,22 @@ module Oxidized
         logger.debug "Sending #{method.to_s.upcase} request with headers: #{headers_for_log(headers)}"
         http.request(req)
       end
+    end
+
+    # input.http.timeout (seconds), documented in docs/Inputs.md
+    def timeouts
+      timeout = Oxidized.config.input.http.timeout?
+      return {} unless timeout
+
+      { open_timeout: timeout.to_i, read_timeout: timeout.to_i }
+    end
+
+    def uri_for_log(uri)
+      log_uri = uri.dup
+      log_uri.user = nil
+      log_uri.password = nil
+      log_uri.query = '<hidden>' if log_uri.query
+      log_uri.to_s
     end
 
     def authorization_header_present?(headers)

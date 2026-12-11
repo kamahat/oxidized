@@ -164,6 +164,24 @@ describe Oxidized::HTTP do
                                               "X-Test"        => "42")
     end
 
+    it "does not log the query string of the URL" do
+      http = build_http
+
+      response = mock("Net::HTTPResponse")
+      response.stubs(:code).returns("200")
+      response.stubs(:[]).returns(nil)
+      response.stubs(:body).returns("OK")
+
+      net_http = mock("Net::HTTP")
+      net_http.expects(:request).returns(response)
+      Net::HTTP.expects(:start).yields(net_http).returns(response)
+
+      http.logger.stubs(:debug)
+      http.logger.expects(:debug).with(regexp_matches(/s3cret/)).never
+
+      http.get_http("/api?user=admin&password=s3cret&type=keygen")
+    end
+
     it "handles nil body without raising and sends an empty POST body" do
       http = build_http
 

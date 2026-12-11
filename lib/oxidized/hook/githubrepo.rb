@@ -35,7 +35,13 @@ class GithubRepo < Oxidized::Hook
 
     begin
       fetch_and_merge_remote(repo, creds)
-      remote.push([repo.head.name], credentials: creds)
+      result = remote.push([repo.head.name], credentials: creds)
+      # a rejected ref (non fast-forward, protected branch) does not raise
+      if result.is_a?(Hash)
+        result.each do |ref, error|
+          logger.error "Push of #{ref} to #{url} rejected: #{error}" if error
+        end
+      end
     rescue Rugged::NetworkError => e
       if e.message == 'unsupported URL protocol'
         logger.warn "Rugged does not support the git URL '#{url}'."
