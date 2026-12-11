@@ -171,7 +171,8 @@ end
 if ARGV[0] && ARGV[0][0] != '-'
   argument = ARGV.shift
   if argument.include?('@')
-    ssh_user, ssh_host = argument.split('@')
+    # the user may contain @ (user@domain@host)
+    ssh_user, _, ssh_host = argument.rpartition('@')
   else
     ssh_user = Etc.getlogin
     ssh_host = argument
@@ -199,7 +200,7 @@ if options[:commands]
   ssh_commands = []
   options[:commands].each_line(chomp: true) { |command| ssh_commands << command }
 elsif options[:input]
-  ssh_commands = File.read(options[:input]).split(/\n+|\r+/)
+  ssh_commands = File.read(options[:input]).split(/[\r\n]+/)
 end
 
 puts "Running #{ssh_commands} on #{ssh_user}@#{ssh_host}"

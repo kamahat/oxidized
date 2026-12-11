@@ -94,6 +94,7 @@ task :chmod do
     extra/syslog.rb
     extra/update-ca-certificates.runit
     extra/device2yaml.rb
+    extra/gitdiff-msteams.sh
   ]
   dirs = []
   (gemspec.files | xbit).each do |file|
@@ -114,7 +115,8 @@ end
 
 desc 'Build the container image with docker or podman'
 task :build_container do
-  branch_name = %x(git rev-parse --abbrev-ref HEAD).chop.gsub '/', '_'
+  # the branch name goes into a shell command: keep only safe characters
+  branch_name = %x(git rev-parse --abbrev-ref HEAD).chop.gsub(/[^A-Za-z0-9._-]/, '_')
   sha_hash = %x(git rev-parse --short HEAD).chop
   sha_hash_long = %x(git rev-parse HEAD).chop
   image_tag = "#{branch_name}-#{sha_hash}"
