@@ -95,6 +95,9 @@ describe Oxidized::Nodes do
 
   describe '#load' do
     before do
+      # built before Oxidized.mgr is stubbed: Node.new loads the model through it
+      @fresh = Oxidized::Node.new(name: 'kes2-rr1.tku', input: 'ssh', output: 'git', model: 'junos',
+                                  username: 'alma', password: 'armud', prompt: 'test_prompt')
       @source = mock('source')
       source_class = mock('source class')
       source_class.stubs(:new).returns(@source)
@@ -103,8 +106,6 @@ describe Oxidized::Nodes do
       mgr.stubs(:source).returns(Hash.new(source_class))
       Oxidized.stubs(:mgr).returns(mgr)
       Oxidized::Nodes.logger.stubs(:info)
-      @fresh = Oxidized::Node.new(name: 'kes2-rr1.tku', input: 'ssh', output: 'git', model: 'junos',
-                                  username: 'alma', password: 'armud', prompt: 'test_prompt')
     end
 
     it 'keeps the other nodes when it reloads a single node' do
