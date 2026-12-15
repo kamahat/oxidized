@@ -69,7 +69,7 @@ module Oxidized
     # then holds the previous object of the node. Carry the result over to the
     # object now in the list, so that its state stays consistent.
     def current_node(job_node)
-      current = @nodes.find { |n| n.name == job_node.name }
+      current = @nodes.find { |n| n.name == job_node.name && n.group == job_node.group }
       return job_node if current.nil? || current.equal?(job_node)
 
       job_node.running = false
@@ -83,17 +83,16 @@ module Oxidized
       model = node.model
       return true unless model.vars(:output_store_mode) == "on_significant"
 
-      unless output.respond_to?(:fetch)
+      begin
+        old = model.significant_changes output.fetch(node, node.group)
+      rescue ConfigNotFound
+        logger.debug "No stored configuration for #{node.name}"
+        return true
+      rescue NotSupported
         logger.error("Detection of significant changes needs an output " \
                      "capable of fetching the last configuration")
         return true
       end
-
-      old_cfg = output.fetch(node, node.group)
-      # no stored configuration yet (first backup of the node)
-      return true unless old_cfg.is_a?(String)
-
-      old = model.significant_changes old_cfg
       new = model.significant_changes job.config.to_cfg
       if old == new
         logger.debug "No significant change on node #{node.name}"
@@ -129,8 +128,8 @@ module Oxidized
         node.retry += 1
         msg += ", retry attempt #{node.retry}"
         # keep who asked for the update (/next) for the retry
-        @nodes.next node.name, 'user' => node.user, 'email' => node.email,
-                               'msg' => node.msg, 'from' => node.from
+        @nodes.next node.name, { 'user' => node.user, 'email' => node.email,
+                                 'msg' => node.msg, 'from' => node.from }, group: node.group
       else
         # Only increment the @jobs_done when we give up retries for a node (or success).
         # As it would otherwise cause @jobs_done to be incremented with generic retries.
