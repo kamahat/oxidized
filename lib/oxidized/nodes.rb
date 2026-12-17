@@ -191,7 +191,7 @@ module Oxidized
     end
 
     def find_index(node)
-      index { |e| [e.name, e.ip].include? node }
+      index { |e| e.name == node } || index { |e| e.ip == node }
     end
 
     private
@@ -231,13 +231,18 @@ module Oxidized
         node.last       = old_node.last
         node.err_type   = old_node.err_type
         node.err_reason = old_node.err_reason
-        node.auth_index = old_node.auth_index
+        # the position only means something with the same credentials list
+        node.auth_index = old_node.auth_index if old_node.auth[:credentials] == node.auth[:credentials]
       end
       sort_by! { |x| x.last.nil? ? Time.new(0) : x.last.end }
     end
 
+    # A node name may look like the IP address of another node, so the name
+    # takes precedence
     def select_nodes(node, group)
-      select { |n| [n.name, n.ip].include?(node) && (group == :any || n.group == group) }
+      in_group = group == :any ? self : select { |n| n.group == group }
+      by_name = in_group.select { |n| n.name == node }
+      by_name.empty? ? in_group.select { |n| n.ip == node } : by_name
     end
 
     # oxidized-web <= 0.19.0 expects NodeNotFound for an unknown or ambiguous
@@ -250,6 +255,8 @@ module Oxidized
     def legacy_output_call(node_name, group)
       node = with_lock { legacy_find_node(node_name, group) }
       yield node, node.group
+    rescue AmbiguousNode => e
+      raise NodeNotFound, e.message
     end
 
     # oxidized-web <= 0.19.0 passes group nil both for the node without group
@@ -257,8 +264,6 @@ module Oxidized
     def legacy_find_node(node_name, group)
       group = :any if group.nil? && select_nodes(node_name, nil).empty?
       find_node(node_name, group)
-    rescue AmbiguousNode => e
-      raise NodeNotFound, e.message
     end
 
     # The output file used to implement version and get_version with these

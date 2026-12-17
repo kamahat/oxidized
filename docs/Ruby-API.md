@@ -159,7 +159,8 @@ may change in any release without deprecation.
 
 A node is identified by its full name (`group/name`, or `name` for a node
 without group), which is unique; neither the name nor the IP address needs to
-be. Methods taking a node `name` accept its IP address as well. The same name
+be. Methods taking a node `name` accept its IP address as well; a node whose
+name matches takes precedence over nodes with this IP address. The same name
 may exist in several groups, e.g. a device backed up at two sites: `group` then
 selects the node. It is a group name, `nil` for the node without a group, or
 `:any` (the default) for any group. `Oxidized::AmbiguousNode` is raised when
@@ -168,7 +169,7 @@ with `:any`.
 
 ### `nodes`
 
-Returns an Array of node hashes (`name`, `full_name`, `ip`, `group`, `model`, `last`, `vars`, `mtime`).
+Returns an Array of node hashes (`name`, `full_name`, `ip`, `group`, `model`, `last`, `vars`, `mtime`, `auth_index`). `auth_index` is the position (from 0) of the credentials that logged in during the last run when `username` and `password` are lists, `nil` before a login.
 
 ### `node(name, group: :any)`
 

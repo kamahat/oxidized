@@ -115,6 +115,19 @@ describe Oxidized::Nodes do
       _(node.err_reason).must_equal 'timeout'
       _(node.auth_index).must_equal 1
     end
+
+    it 'does not keep the credentials position when the credentials changed' do
+      opts = { input: 'ssh', output: 'git', model: 'junos', prompt: 'test_prompt' }
+      old = Oxidized::Node.new(opts.merge(name: 'sw1', username: %w[a b], password: %w[p1 p2]))
+      old.auth_index = 1
+      @nodes.replace([old])
+
+      fresh = Oxidized::Node.new(opts.merge(name: 'sw1', username: %w[c d], password: %w[p3 p4]))
+      @nodes.send(:update_nodes, [fresh])
+
+      _(fresh.auth_index).must_be_nil
+      _(fresh.auth[:username]).must_equal 'c'
+    end
   end
 
   describe 'a node name in several groups' do
@@ -146,6 +159,29 @@ describe Oxidized::Nodes do
       @nodes.push Oxidized::Node.new(opts.merge(name: 'r2'))
       err = _(-> { @nodes.find_node('192.0.2.1', 'site-a') }).must_raise Oxidized::AmbiguousNode
       _(err.message).must_equal "'192.0.2.1' matches several nodes (site-a/r1, site-a/r2), specify the name and group"
+    end
+
+    it '#find_node prefers the node name over the IP address of another node' do
+      opts = { input: 'ssh', output: 'git', model: 'junos', group: 'site-a' }
+      by_name = Oxidized::Node.new(opts.merge(name: '192.0.2.1', ip: '192.0.2.9'))
+      by_ip = Oxidized::Node.new(opts.merge(name: 'r1', ip: '192.0.2.1'))
+      @nodes.push by_ip, by_name
+      _(@nodes.find_node('192.0.2.1')).must_be_same_as by_name
+      _(@nodes.find_node('192.0.2.1', 'site-a')).must_be_same_as by_name
+      _(@nodes.find_index('192.0.2.1')).must_equal @nodes.index(by_name)
+
+      @nodes.push Oxidized::Node.new(opts.merge(name: 'r2', ip: '192.0.2.9'))
+      _(-> { @nodes.find_node('192.0.2.9') }).must_raise Oxidized::AmbiguousNode
+    end
+
+    it '#next moves only the node named like the IP address of another node' do
+      opts = { input: 'ssh', output: 'git', model: 'junos', group: 'site-a' }
+      by_name = Oxidized::Node.new(opts.merge(name: '192.0.2.1', ip: '192.0.2.9'))
+      by_ip = Oxidized::Node.new(opts.merge(name: 'r1', ip: '192.0.2.1'))
+      @nodes.push by_ip, by_name
+      @nodes.next '192.0.2.1'
+      _(@nodes.first).must_be_same_as by_name
+      _(@nodes.last).must_be_same_as by_ip
     end
 
     it '#next moves only the node without group with group nil' do
