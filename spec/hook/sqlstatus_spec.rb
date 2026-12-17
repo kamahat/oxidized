@@ -2,7 +2,11 @@ require_relative '../spec_helper'
 require 'oxidized/hook/sqlstatus'
 
 SqlStatusSpecModel = Class.new
-SqlStatusSpecNode = Struct.new(:name, :group, :model, :err_type, :err_reason, :last, :stats, :auth_index, :auth)
+SqlStatusSpecNode = Struct.new(:name, :group, :model, :err_type, :err_reason, :last, :stats, :auth_index, :usernames) do
+  def username
+    usernames[auth_index || 0]
+  end
+end
 SqlStatusSpecJob = Struct.new(:status, :start, :end, :time)
 
 describe SqlStatus do
@@ -24,7 +28,7 @@ describe SqlStatus do
 
   def node(name = 'sw1')
     SqlStatusSpecNode.new(name, 'hpe/aruba-6100', SqlStatusSpecModel.new, nil, nil, nil,
-                          Oxidized::Node::Stats.new, nil, { credentials: [%w[admin p1], %w[backup p2]] })
+                          Oxidized::Node::Stats.new, nil, %w[admin backup])
   end
 
   def job(status, start)
