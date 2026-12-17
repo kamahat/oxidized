@@ -28,7 +28,8 @@ class Enterasys < Oxidized::Model
   cmd 'show config' do |cfg|
     cfg.gsub! /^This command shows non-default configurations only./, ''
     cfg.gsub! /^Use 'show config all' to show both default and non-default configurations./, ''
-    cfg.gsub! /^!|#.*/, ''
+    # only the "!" separators and the comment lines, not a "#" inside a value
+    cfg.gsub! /^!|^#.*/, ''
     cfg.gsub! /^$\n/, ''
 
     cfg

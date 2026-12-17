@@ -21,6 +21,7 @@ class LenovoNOS < Oxidized::Model
   cmd :secret do |cfg|
     cfg.gsub! /^(enable password) \S+(.*)/, '\\1 <secret hidden>\\2'
     cfg.gsub! /^(access user \S+ password) \S+(.*)/, '\\1 <secret hidden>\\2'
+    cfg.gsub! /^(access user administrator-password) \S+(.*)/, '\\1 <secret hidden>\\2'
     cfg.gsub! /^(snmp-server \S+-community) \S+(.*)/, '\\1 <secret hidden>\\2'
     cfg.gsub! /^(tacacs-server \S+ \S+ ekey) \S+(.*)/, '\\1 <secret hidden>\\2'
     cfg.gsub! /^(ntp message-digest-key \S+ md5-ekey) \S+(.*)/, '\\1 <secret hidden>\\2'

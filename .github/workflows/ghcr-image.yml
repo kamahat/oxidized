@@ -1,0 +1,125 @@
+# Builds this fork's Oxidized image and publishes it to ghcr.io/kamahat/oxidized (PUBLIC image, like the fork's
+# code: no configuration, no secrets). Keep it on the fork's default branch (master), so the working branches
+# stay clean for the PRs to ytti/oxidized. Production images are built from the integration branch cerise.
+#
+# Tag: <Oxidized version>-<ref>-<short commit>[-web-<oxidized-web short commit>], for example
+# 0.38.0-ssh-fallback-credentials-ab153c7 or 0.38.1-cerise-1a2b3c4-web-5d6e7f8 (web_ref: oxidized-web built from
+# kamahat/oxidized-web, needs a ref whose Dockerfile supports OXIDIZED_WEB_REF, such as cerise).
+# A rerun with the same inputs rebuilds the image under the same tag (newer base image and gems): to be sure to
+# get the same bits, pin the digest shown in the run summary. Used by kamahat/netbox-config (deploy/oxidized,
+# Portainer stack: OXIDIZED_IMAGE=ghcr.io/kamahat/oxidized, OXIDIZED_TAG=<tag>), pulled on the VM without docker login.
+#
+# Manual run: Actions > ghcr-image > Run workflow (ref = cerise, web_ref = nodes-summary),
+# or  gh workflow run ghcr-image.yml -R kamahat/oxidized -f ref=cerise -f web_ref=nodes-summary
+name: ghcr-image
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or commit of this repository"
+        required: true
+        default: "cerise"
+      web_ref:
+        description: "Branch, tag or commit of kamahat/oxidized-web to build into the image (empty: oxidized-web from rubygems.org)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  # one group per input pair: a pending build of another ref is not cancelled
+  group: ghcr-image-${{ inputs.ref }}-${{ inputs.web_ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      DEST_REPO: ghcr.io/${{ github.repository_owner }}/oxidized
+      REF: ${{ inputs.ref }}
+      WEB_REF: ${{ inputs.web_ref }}
+    steps:
+      - name: Check the ref
+        run: |
+          printf '%s' "$REF" | grep -Eq '^[A-Za-z0-9._/-]{1,100}$' || { echo "::error::invalid ref: $REF"; exit 1; }
+          [ -z "$WEB_REF" ] || printf '%s' "$WEB_REF" | grep -Eq '^[A-Za-z0-9._/-]{1,100}$' \
+            || { echo "::error::invalid web_ref: $WEB_REF"; exit 1; }
+
+      - name: Check out the code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0          # the Dockerfile builds the gem with git (rake install)
+          persist-credentials: false
+
+      - name: Compute the tag
+        id: tag
+        run: |
+          set -euo pipefail
+          version=$(sed -n "s/^ *VERSION *= *['\"]\([0-9][0-9A-Za-z.]*\)['\"].*/\1/p" lib/oxidized/version.rb)
+          [ -n "$version" ] || { echo "::error::version not found"; exit 1; }
+          slug=$(printf '%s' "$REF" | tr '/' '-' | tr -c 'A-Za-z0-9._-' '-' | cut -c1-60)
+          sha=$(git rev-parse --short=7 HEAD)
+          tag="${version}-${slug}-${sha}"
+          web_sha=""
+          if [ -n "$WEB_REF" ]; then
+            # a Dockerfile without OXIDIZED_WEB_REF would silently install oxidized-web from rubygems.org
+            grep -q '^ARG OXIDIZED_WEB_REF' Dockerfile \
+              || { echo "::error::the Dockerfile of $REF does not support web_ref (use cerise)"; exit 1; }
+            # pin oxidized-web to a commit: exact branch first, then the commit of a tag (peeled), then the tag
+            # (a bare pattern would also match refs/heads/<anything>/$WEB_REF)
+            web_sha=$(git ls-remote "https://github.com/${{ github.repository_owner }}/oxidized-web.git" \
+                "refs/heads/$WEB_REF" "refs/tags/$WEB_REF" "refs/tags/$WEB_REF^{}" \
+              | awk -v r="$WEB_REF" '$2=="refs/heads/"r{b=$1} $2=="refs/tags/"r"^{}"{p=$1} $2=="refs/tags/"r{t=$1}
+                                    END{print b?b:(p?p:t)}')
+            if [ -z "$web_sha" ] && printf '%s' "$WEB_REF" | grep -Eq '^[0-9a-f]{7,40}$'; then web_sha="$WEB_REF"; fi
+            [ -n "$web_sha" ] || { echo "::error::web_ref not found: $WEB_REF"; exit 1; }
+            tag="${tag}-web-$(printf '%s' "$web_sha" | cut -c1-7)"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "web_sha=${web_sha}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.DEST_REPO }}:${{ steps.tag.outputs.tag }}
+          build-args: |
+            OXIDIZED_WEB_REF=${{ steps.tag.outputs.web_sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.tag.outputs.sha }}
+            org.opencontainers.image.ref.name=${{ inputs.ref }}
+
+      - name: Summary
+        run: |
+          {
+            echo "### Oxidized image"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Source | \`${{ github.repository }}@$REF\` (\`${{ steps.tag.outputs.sha }}\`) |"
+            [ -z "$WEB_REF" ] || echo "| oxidized-web | \`${{ github.repository_owner }}/oxidized-web@$WEB_REF\` (\`${{ steps.tag.outputs.web_sha }}\`) |"
+            echo "| Image | \`$DEST_REPO:${{ steps.tag.outputs.tag }}\` |"
+            echo "| Digest | \`${{ steps.build.outputs.digest }}\` |"
+            echo ""
+            echo "Portainer stack: \`OXIDIZED_IMAGE=$DEST_REPO\`, \`OXIDIZED_TAG=${{ steps.tag.outputs.tag }}\`"
+            echo ""
+            echo "First publication: check that the image is public (Package settings > Change visibility)."
+          } >> "$GITHUB_STEP_SUMMARY"

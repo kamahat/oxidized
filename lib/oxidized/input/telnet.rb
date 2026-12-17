@@ -12,7 +12,8 @@ module Oxidized
 
       @text_debug = DebugText.new(Oxidized.config.input.debug, @node, config_name)
 
-      port = vars(:telnet_port) || 23
+      port = vars(:telnet_port)
+      port = 23 if port.nil? || port.to_s.strip.empty?
 
       telnet_opts = {
         'Host'    => @node.ip,
@@ -26,6 +27,9 @@ module Oxidized
       begin
         login
       rescue Timeout::Error
+        # close the session: the job ends without calling disconnect
+        @text_debug&.close
+        (@telnet.close rescue true)
         raise PromptUndetect, ['unable to detect prompt:', @node.prompt].join(' ')
       end
       connected?
@@ -36,7 +40,7 @@ module Oxidized
     end
 
     def cmd(cmd_str, expect = @node.prompt)
-      logger.debug "Telnet: #{cmd_str} @#{@node.name}"
+      logger.debug "Telnet: #{cmd_for_log(cmd_str)} @#{@node.name}"
       return send(cmd_str + "\r\n") unless expect
 
       # create a string to be passed to oxidized_expect and modified _there_

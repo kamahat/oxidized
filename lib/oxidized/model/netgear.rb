@@ -16,6 +16,7 @@ class Netgear < Oxidized::Model
     cfg.gsub!(/encrypted (\S+)/, 'encrypted <hidden>')
     cfg.gsub!(/snmp-server community (\S+)$/, 'snmp-server community <hidden>')
     cfg.gsub!(/snmp-server community (\S+) (\S+) (\S+)/, 'snmp-server community \\1 \\2 <hidden>')
+    cfg.gsub!(/^(snmp community) "[^"]*"/, '\\1 "<hidden>"')
     cfg
   end
 

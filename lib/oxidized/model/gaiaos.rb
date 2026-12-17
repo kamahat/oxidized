@@ -17,8 +17,8 @@ class GaiaOS < Oxidized::Model
     cfg.gsub! /^(set expert-password-hash ).*/, '\1<EXPERT PASSWORD REMOVED>'
     cfg.gsub! /^(set user \S+ password-hash ).*/, '\1<USER PASSWORD REMOVED>'
     cfg.gsub! /^(set ospf .* secret ).*/, '\1<OSPF KEY REMOVED>'
-    cfg.gsub! /^(set snmp community )(.*)( read-only.*)/, '\1<SNMP COMMUNITY REMOVED>\3'
-    cfg.gsub! /^(add snmp .* community )(.*)(\S?.*)/, '\1<SNMP COMMUNITY REMOVED>\3'
+    cfg.gsub! /^(set snmp community )\S+( read-(?:only|write).*)/, '\1<SNMP COMMUNITY REMOVED>\2'
+    cfg.gsub! /^((?:add|set) snmp .* community )\S+/, '\1<SNMP COMMUNITY REMOVED>'
     cfg.gsub! /(auth|privacy)(-pass-phrase-hashed )(\S*)/, '\1-pass-phrase-hashed <SNMP PASS-PHRASE REMOVED>'
     cfg
   end

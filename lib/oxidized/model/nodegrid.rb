@@ -15,8 +15,14 @@ class Nodegrid < Oxidized::Model
     comment cfg # Show License information
   end
 
-  cmd 'export_settings settings/ --plain-password' do |cfg|
-    cfg # Print all system config including keys to be importable via import_settings function
+  # Print all system config including keys to be importable via import_settings function;
+  # with remove_secret, the passwords stay encrypted
+  cmd 'export_settings settings/ --plain-password', if: -> { !vars(:remove_secret) } do |cfg|
+    cfg
+  end
+
+  cmd 'export_settings settings/', if: -> { vars(:remove_secret) } do |cfg|
+    cfg
   end
 
   cfg :ssh do

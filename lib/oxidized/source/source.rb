@@ -13,8 +13,12 @@ module Oxidized
       # common code of #map_model and #map_group
       def map_value(map_hash, original_value)
         map_hash.each do |key, new_value|
-          mthd = key.instance_of?(Regexp) ? :match : :eql?
-          return new_value if original_value.send(mthd, key)
+          if key.instance_of?(Regexp)
+            # the value may be nil (empty column) or not a String (JSON)
+            return new_value if original_value.is_a?(String) && original_value.match?(key)
+          elsif original_value.eql?(key)
+            return new_value
+          end
         end
         original_value
       end

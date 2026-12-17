@@ -23,6 +23,9 @@ module Oxidized
     end
 
     def duration(last)
+      # the node list can be empty after a reload
+      return new_count if @nodes.empty?
+
       if @durations.size > @nodes.size
         @durations.slice! @nodes.size...@durations.size
       elsif @durations.size < @nodes.size

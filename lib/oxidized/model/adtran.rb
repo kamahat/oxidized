@@ -17,7 +17,8 @@ class Adtran < Oxidized::Model
   cmd 'show running-config' do |cfg|
     # Strip out line at the top which displays the current date/time
     # ! Created                         : Mon Jun 26 2023 10:07:07
-    cfg.gsub! /! Createds+:.*\n/, ''
+    cfg.gsub! /^! Created\s+:.*\n/, ''
+    cfg
   end
 
   cfg :ssh do

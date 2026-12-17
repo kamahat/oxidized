@@ -48,6 +48,11 @@ class EatonNetwork < Oxidized::Model
       key['priv'].delete('password')
     end
 
+    # SNMP v1 communities (read-only and read-write) and trap communities
+    snmp = json.dig('features', 'snmp', 'data', 'dmeData')
+    snmp&.dig('v1', 'communities')&.each_value { |community| community.delete('name') if community.is_a?(Hash) }
+    snmp&.dig('traps', 'receivers')&.each { |receiver| receiver.delete('community') if receiver.is_a?(Hash) }
+
     json.dig('features', 'userAndSessionManagement', 'data', 'settings', 'all', '1.0').tap do |key|
       key.dig('ldap', '1.0', 'settings', 'connectivity', 'bind').delete('password')
       key.dig('radius', '1.0', 'settings', 'connectivity').tap do |radius|

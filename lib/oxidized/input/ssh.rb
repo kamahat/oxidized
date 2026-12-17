@@ -31,6 +31,7 @@ module Oxidized
         begin
           login
         rescue Timeout::Error
+          close_session
           raise PromptUndetect, [@output, 'not matching configured prompt', @node.prompt].join(' ')
         end
       end
@@ -42,7 +43,7 @@ module Oxidized
         logger.error "cmd must be a String (#{cmd.class}): #{cmd.inspect} @ #{node.name}"
         raise ArgumentError, "cmd must be a String"
       end
-      logger.debug "Sending '#{cmd.dump}' @ #{node.name} with expect: #{expect.inspect}"
+      logger.debug "Sending '#{cmd_for_log(cmd)}' @ #{node.name} with expect: #{expect.inspect}"
       cmd_output = if @exec
                      @yaml_debug&.send_data(cmd)
                      @text_debug&.send_data(cmd)
@@ -87,6 +88,13 @@ module Oxidized
       @yaml_debug&.close
       @text_debug&.close
       (@ssh.close rescue true) unless @ssh.closed? # rubocop:disable Style/RedundantParentheses
+    end
+
+    # closes the session without the pre_logout commands (login failed)
+    def close_session
+      @yaml_debug&.close
+      @text_debug&.close
+      (@ssh.close rescue true) unless @ssh.nil? || @ssh.closed? # rubocop:disable Style/RedundantParentheses
     end
 
     def shell_open(ssh)

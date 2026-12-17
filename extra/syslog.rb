@@ -133,7 +133,12 @@ module Oxidized
             retry
           end
         end
-        handle_log log, ip
+        begin
+          handle_log log, ip
+        rescue StandardError => e
+          # one short or unexpected message must not stop the listener
+          warn "#{e.class}: #{e.message} while handling: #{log.inspect}"
+        end
       end
     end
 

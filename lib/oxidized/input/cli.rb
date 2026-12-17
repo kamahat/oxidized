@@ -14,8 +14,14 @@ module Oxidized
         d = node.model.get
         disconnect
         d
-      rescue PromptUndetect
-        disconnect
+      rescue StandardError
+        # close the session whatever failed (prompt, timeout, model error),
+        # devices with few vty lines would otherwise run out of them
+        begin
+          disconnect
+        rescue StandardError => e
+          logger.debug "#{node.name}: error while disconnecting: #{e.class}: #{e.message}"
+        end
         raise
       end
 
@@ -77,7 +83,15 @@ module Oxidized
           raise ArgumentError, "missing #{type} for CLI login"
         end
 
+        @hide_cmd_in_log = true
         cmd credential, nil
+      ensure
+        @hide_cmd_in_log = false
+      end
+
+      # the command as it may be logged: never a credential
+      def cmd_for_log(command)
+        @hide_cmd_in_log ? '<credential hidden>' : command.dump
       end
     end
   end

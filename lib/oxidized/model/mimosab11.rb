@@ -16,8 +16,8 @@ class Mimosab11 < Oxidized::Model
     lgp = { "username" => "configure", "password" => @password }
     # Set get request endpoint(gc) for config
     gc = "https://#{@node.ip}/?q=preferences.configure&mimosa_action=download"
-    # Not to verify self signed
-    @e.verify_mode = 0
+    # honour input.http.ssl_verify (not verified by default: self-signed certificates)
+    @e.verify_mode = Oxidized.config.input.http.ssl_verify? ? OpenSSL::SSL::VERIFY_PEER : OpenSSL::SSL::VERIFY_NONE
     @e.post(lqe, lgp)
     cfg = @e.get(gc)
     cfg.body

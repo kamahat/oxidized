@@ -59,6 +59,17 @@ Custom models (e.g. in `~/.config/oxidized/model`) that use non-ASCII characters
 - stats: keep at most `stats.history_size` jobs per status instead of one more (@robertcheramy)
 - cli: `--show-exhaustive-config` uses the configuration given with `--home-dir` and `--config-file` (@robertcheramy)
 - nodes: a reload of the source keeps the error and, when the credentials are unchanged, the credentials position of the last run, not only its stats; a new run clears the error of the previous one (@kamahat)
+- nodes: `/reload?node=<name>` updates that node instead of replacing the whole list with it; a reload that returns no node keeps the current list; obsolete nodes are not cleaned when some nodes could not be loaded (@kamahat)
+- nodes: a reloaded node keeps its running state, retries, last error and `/next` requester; load errors no longer log the node credentials; `vars` are redacted in the REST API (@kamahat)
+- model: a subclass of a model no longer adds its blocks to its parent model (@kamahat)
+- worker, core: an unwritable crashfile and a failing SIGHUP reload no longer stop Oxidized (@kamahat)
+- refinements: `cut_head`/`cut_both` return an empty string on short outputs; `xmlcomment` comments each line once (@kamahat)
+- input: SSH and telnet sessions are closed when a fetch or a login fails; credentials and URL queries are not logged at debug level; string `auth_methods` and empty port variables are handled; `input.http.timeout` is honoured (@kamahat)
+- output/http: `headers` work, status codes other than 2xx and connection errors are failures that no longer stop Oxidized (@kamahat)
+- source: `model_map`/`group_map` regexps accept empty values; HTTP pagination requires `hosts_location` (@kamahat)
+- hooks: exec runs Array commands and stops the whole process group on timeout; slackdiff sends the size in bytes (@kamahat)
+- models: secrets left in backups with `remove_secret` (aoscx, asa, asyncos, comware, eatonnetwork, edgeos, ftos, gaiaos, h3c, ios, iosxr, lenovonos, netgear, nodegrid, oneos, openwrt, os10, pfsense, powerconnect, procurve, sgos, unifiap); empty or crashing backups (adtran, exalink, linksyssrw, smartcs, stoneos); broken logins, prompts and filters (acsw, dellx, enterasys, fiberdriver, ios, ml66, raisecom, routeros, screenos, speedtouch, trango, vrp, zynos) (@kamahat)
+- extra: syslog.rb survives malformed messages, the nagios check reports unknown nodes, auto-reload-config.runit reports failed reloads, device2yaml parses user@domain@host (@kamahat)
 
 ### Security
 - output/gitcrypt: `get_diff` rejects revisions that look like a command-line option, as ruby-git < 2.2 passes them to `git diff` (e.g. `--output=<file>` writes a file) (@robertcheramy)

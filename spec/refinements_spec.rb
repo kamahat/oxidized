@@ -166,6 +166,16 @@ describe Refinements do
     end
   end
 
+  describe 'cuts longer than the string' do
+    it 'cut_head returns an empty string' do
+      _("line1\n".cut_head(2)).must_equal ''
+    end
+
+    it 'cut_both returns an empty string' do
+      _("a\nb\n".cut_both(3, 1)).must_equal ''
+    end
+  end
+
   describe '#gsub_blocks' do
     it 'replaces IOS style blocks' do
       cfg = <<~CFG

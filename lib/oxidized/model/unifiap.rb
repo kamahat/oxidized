@@ -116,6 +116,8 @@ class Unifiap < Oxidized::Model
 
   cmd :secret do |cfg|
     cfg.gsub! /^((?:users|snmp\.(?:user|community))\.\d+\.password)=.+/, "# \\1=<hidden>"
+    # Wi-Fi PSKs, WPA supplicant and management keys
+    cfg.gsub! /^(\S*\.(?:psk|passphrase|authkey))=.+/, "# \\1=<hidden>"
     cfg
   end
 

@@ -14,11 +14,16 @@ class IOSXR < Oxidized::Model
   cmd :secret do |cfg|
     cfg.gsub! /^(snmp-server community).*/, '\\1 <configuration removed>'
     cfg.gsub! /secret (\d+) (\S+).*/, '<secret hidden>'
+    # reversible type 7 values and encrypted passwords (BGP neighbors, key chains)
+    cfg.gsub! /^(\s*(?:key|password)) 7 \S+/, '\\1 7 <secret hidden>'
+    cfg.gsub! /(password encrypted) \S+/, '\\1 <secret hidden>'
     cfg
   end
 
   cmd 'show version' do |cfg|
     cfg.gsub! /^System\suptime.*\n?/, ''
+    # classic IOS XR: "<hostname> uptime is ..."
+    cfg.gsub! /^\S+ uptime is .*\n?/, ''
     comment cfg
   end
 

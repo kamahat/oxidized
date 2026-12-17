@@ -12,7 +12,7 @@ module Oxidized
         return unless @cfg.empty?
 
         Oxidized.asetus.user.output.http.user = 'Oxidized'
-        Oxidized.asetus.user.output.http.pasword = 'secret'
+        Oxidized.asetus.user.output.http.password = 'secret'
         Oxidized.asetus.user.output.http.url = 'http://localhost/web-api/oxidized'
         Oxidized.asetus.save :user
         raise NoConfig, "no output http config, edit #{Oxidized::Config.configfile}"
@@ -22,7 +22,7 @@ module Oxidized
       require "uri"
       require "json"
 
-      def store(node, outputs, opt = {})
+      def store(node, outputs, opt = {}) # rubocop:disable Naming/PredicateMethod
         @commitref = nil
         uri = URI.parse @cfg.url
         http = Net::HTTP.new uri.host, uri.port
@@ -33,24 +33,29 @@ module Oxidized
           http.verify_mode = @cfg.ssl_verify? ? OpenSSL::SSL::VERIFY_PEER : OpenSSL::SSL::VERIFY_NONE
         end
 
-        headers = @cfg.headers? ? @cfg.headers : {}
+        # @cfg.headers is an Asetus::ConfigStruct, not a Hash
+        headers = @cfg.headers? ? @cfg.headers._asetus_to_hash.transform_keys(&:to_s) : {}
 
         req = Net::HTTP::Post.new(uri.request_uri, headers.merge('Content-Type' => 'application/json'))
         req.basic_auth(@cfg.user, @cfg.password) if @cfg.user? && @cfg.password?
 
         req.body = generate_json(node, outputs, opt)
-        response = http.request req
+        begin
+          response = http.request req
+        rescue StandardError => e
+          # an unreachable collector must not stop Oxidized
+          logger.error "Configuration http backup for #{node} failed: #{e.class}: #{e.message}"
+          return false
+        end
 
-        case response.code.to_i
-        when 200 || 201
+        # store returns true only when the backup was accepted, as the worker
+        # then reports an update and runs the post_store hooks
+        if response.is_a?(Net::HTTPSuccess)
           logger.info "Configuration http backup complete for #{node}"
-          p [:success]
-        when (400..499)
-          logger.info "Configuration http backup for #{node} failed status: #{response.body}"
-          p [:bad_request]
-        when (500..599)
-          p [:server_problems]
-          logger.info "Configuration http backup for #{node} failed status: #{response.body}"
+          true
+        else
+          logger.error "Configuration http backup for #{node} failed, status #{response.code}: #{response.body}"
+          false
         end
       end
 
