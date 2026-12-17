@@ -204,9 +204,11 @@ class SqlStatus < Oxidized::Hook
     node.respond_to?(:auth_index) ? node.auth_index : nil
   end
 
+  # Node#username is the user of the credentials that logged in (credentials
+  # lists, ytti/oxidized#3993)
   def auth_username(node)
-    index = auth_index(node)
-    credentials = node.respond_to?(:auth) && node.auth.is_a?(Hash) ? node.auth[:credentials] : nil
-    index && credentials ? credentials.dig(index, 0) : nil
+    return nil unless auth_index(node) && node.respond_to?(:username)
+
+    node.username
   end
 end
