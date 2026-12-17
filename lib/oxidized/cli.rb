@@ -18,6 +18,9 @@ module Oxidized
         logger.info "Oxidized #{Oxidized::VERSION_FULL} starting, running as pid #{$PROCESS_ID}"
         check_ruby_version
         Oxidized.new
+      rescue SourceLoadError => e
+        logger.fatal e.message
+        exit 1
       rescue StandardError => e
         crash e
         raise
@@ -29,10 +32,16 @@ module Oxidized
     def initialize
       _args, @opts = parse_opts
 
-      Config.load(@opts)
+      asetus = Config.load(@opts)
+      show_exhaustive_config(asetus) if @opts[:show_exhaustive_config]
       Oxidized::Logger.setup
 
       @pidfile = File.expand_path(Oxidized.config.pid)
+    end
+
+    def show_exhaustive_config(asetus)
+      puts asetus.to_yaml asetus.cfg
+      Kernel.exit
     end
 
     def check_ruby_version(version = RUBY_VERSION)
@@ -67,11 +76,7 @@ module Oxidized
           puts opt
           exit
         end
-        opt.on '--show-exhaustive-config', 'output entire configuration, including defaults' do
-          asetus = Config.load
-          puts asetus.to_yaml asetus.cfg
-          Kernel.exit
-        end
+        opt.on '--show-exhaustive-config', 'output entire configuration, including defaults'
         opt.on '-v', '--version', 'show version' do
           puts Oxidized::VERSION_FULL
           Kernel.exit
