@@ -39,6 +39,7 @@ Custom models (e.g. in `~/.config/oxidized/model`) that use non-ASCII characters
 
 ### Removed
 - Configuration option `input.utf8_encoded`, removed without a deprecation period as it has no function any more. It is silently ignored if still present in the configuration (@robertcheramy)
+- model supermicro, deprecated since 0.22.0. Use the model `edgecos` instead
 
 ### Fixed
 - nodes: consistently identify a node by its group and name, as the same name may exist in several groups (@robertcheramy)
@@ -54,6 +55,7 @@ Custom models (e.g. in `~/.config/oxidized/model`) that use non-ASCII characters
 - enterprise_sonic: exit both sonic-cli and the Linux shell when `admin: true`.
 - config: `Oxidized.config` loads the configuration on first use instead of failing with `uninitialized class variable @@asetus in Oxidized` when `Oxidized::Config.load` has not been called, e.g. when Oxidized is used as a library by oxidized-script. `Oxidized.config_loaded?` tells whether it has been loaded (@nickhilliard)
 - stats: keep at most `stats.history_size` jobs per status instead of one more (@robertcheramy)
+- cli: `--show-exhaustive-config` uses the configuration given with `--home-dir` and `--config-file` (@robertcheramy)
 - nodes: `/reload?node=<name>` updates that node instead of replacing the whole list with it; a reload that returns no node keeps the current list; obsolete nodes are not cleaned when some nodes could not be loaded (@kamahat)
 - nodes: a reloaded node keeps its running state, retries, last error and `/next` requester; load errors no longer log the node credentials; `vars` are redacted in the REST API (@kamahat)
 - model: a subclass of a model no longer adds its blocks to its parent model (@kamahat)
@@ -63,10 +65,11 @@ Custom models (e.g. in `~/.config/oxidized/model`) that use non-ASCII characters
 - output/http: `headers` work, status codes other than 2xx and connection errors are failures that no longer stop Oxidized (@kamahat)
 - source: `model_map`/`group_map` regexps accept empty values; HTTP pagination requires `hosts_location` (@kamahat)
 - hooks: exec runs Array commands and stops the whole process group on timeout; slackdiff sends the size in bytes (@kamahat)
-- models: secrets left in backups with `remove_secret` (aoscx, asa, asyncos, comware, eatonnetwork, edgeos, ftos, gaiaos, h3c, ios, iosxr, lenovonos, netgear, nodegrid, oneos, openwrt, os10, pfsense, powerconnect, procurve, sgos, unifiap); empty or crashing backups (adtran, exalink, linksyssrw, smartcs, stoneos, supermicro); broken logins, prompts and filters (acsw, dellx, enterasys, fiberdriver, ios, ml66, raisecom, routeros, screenos, speedtouch, trango, vrp, zynos) (@kamahat)
+- models: secrets left in backups with `remove_secret` (aoscx, asa, asyncos, comware, eatonnetwork, edgeos, ftos, gaiaos, h3c, ios, iosxr, lenovonos, netgear, nodegrid, oneos, openwrt, os10, pfsense, powerconnect, procurve, sgos, unifiap); empty or crashing backups (adtran, exalink, linksyssrw, smartcs, stoneos); broken logins, prompts and filters (acsw, dellx, enterasys, fiberdriver, ios, ml66, raisecom, routeros, screenos, speedtouch, trango, vrp, zynos) (@kamahat)
 - extra: syslog.rb survives malformed messages, the nagios check reports unknown nodes, auto-reload-config.runit reports failed reloads, device2yaml parses user@domain@host (@kamahat)
 
 ### Security
+- output/gitcrypt: `get_diff` rejects revisions that look like a command-line option, as ruby-git < 2.2 passes them to `git diff` (e.g. `--output=<file>` writes a file) (@robertcheramy)
 
 
 ## [0.38.1 - 2026-12-04]
