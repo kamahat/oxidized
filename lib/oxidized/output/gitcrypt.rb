@@ -8,6 +8,7 @@ module Oxidized
       # trees: a lock from one thread must not encrypt the files while
       # another thread is reading or writing them.
       CRYPT_MUTEX = Mutex.new
+      require 'fileutils'
       begin
         require 'git'
       rescue LoadError
@@ -246,6 +247,8 @@ module Oxidized
         git_config grepo, 'user.email', email
         unlocked(grepo) do
           grepo.chdir do
+            # the group directory does not exist on the first store of a group
+            FileUtils.mkdir_p(::File.dirname(file))
             ::File.write(file, data)
             grepo.add(file)
             if changed?(grepo, file)

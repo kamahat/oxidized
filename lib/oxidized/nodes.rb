@@ -16,6 +16,7 @@ module Oxidized
     def load(node_want = nil)
       with_lock do
         new = []
+        failed = 0
         @source = Oxidized.config.source.default
         Oxidized.mgr.add_source(@source) || raise(MethodNotFound, "cannot load node source '#{@source}', not found")
         logger.info "Loading nodes"
@@ -36,14 +37,24 @@ module Oxidized
           begin
             node_obj = Node.new node
             new.push node_obj
-          rescue ModelNotFound => e
-            logger.error "node %s raised %s with message '%s'" % [node, e.class, e.message]
+          # log the node name only: the node hash holds its credentials
+          rescue ModelNotFound, MethodNotFound => e
+            failed += 1
+            logger.error "node %s raised %s with message '%s'" % [node[:name], e.class, e.message]
           rescue Resolv::ResolvError => e
-            logger.error "node %s is not resolvable, raised %s with message '%s'" % [node, e.class, e.message]
+            failed += 1
+            logger.error "node %s is not resolvable, raised %s with message '%s'" % [node[:name], e.class, e.message]
           end
         end
-        size.zero? ? replace(new) : update_nodes(new)
-        Output.clean_obsolete_nodes(self) if node_want.nil?
+        if node_want
+          merge_nodes(new)
+        elsif new.empty? && !empty?
+          logger.error "The source returned no usable node, keeping the current list of #{size} nodes"
+          next
+        else
+          size.zero? ? replace(new) : update_nodes(new)
+        end
+        clean_obsolete_nodes(failed) if node_want.nil?
         logger.info "Loaded #{size} nodes"
       end
     end
@@ -220,10 +231,52 @@ module Oxidized
       each do |node|
         next unless (old_node = old[[node.group, node.name]])
 
-        node.stats = old_node.stats
-        node.last  = old_node.last
+        copy_state(old_node, node)
       end
       sort_by! { |x| x.last.nil? ? Time.new(0) : x.last.end }
+    end
+
+    # replaces the nodes of the list that have the same full name (group and
+    # name) as the given ones, adds the others, and keeps the rest of the list
+    # (reload of single nodes)
+    # @param [Array] nodes Array of nodes to update or add
+    def merge_nodes(nodes)
+      nodes.each do |node|
+        if (i = index { |n| n.group == node.group && n.name == node.name })
+          copy_state(self[i], node)
+          self[i] = node
+        else
+          push node
+        end
+      end
+      sort_by! { |x| x.last.nil? ? Time.new(0) : x.last.end }
+    end
+
+    # copies the state of the previous object of a node to its new object
+    def copy_state(old, node)
+      node.stats      = old.stats
+      node.last       = old.last
+      node.err_type   = old.err_type
+      node.err_reason = old.err_reason
+      node.retry      = old.retry
+      node.running    = old.running
+      node.nexted     = old.nexted
+      node.user       = old.user
+      node.email      = old.email
+      node.msg        = old.msg
+      node.from       = old.from
+    end
+
+    # Do not delete the configurations of nodes that are missing from the
+    # list only because they could not be loaded this time (DNS failure, ...)
+    def clean_obsolete_nodes(failed)
+      if failed.positive?
+        logger.warn "Not cleaning obsolete nodes: #{failed} node(s) could not be loaded"
+        return
+      end
+      return if empty?
+
+      Output.clean_obsolete_nodes(self)
     end
 
     # A node name may look like the IP address of another node, so the name

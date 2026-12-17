@@ -9,6 +9,10 @@ class H3C < Oxidized::Model
   cmd :secret do |cfg|
     cfg.gsub! /(pin verify (?:auto|)).*/, '\\1 <PIN hidden>'
     cfg.gsub! /(%\^%#.*%\^%#)/, '<secret hidden>'
+    # Comware 7 formats, as in the comware model ($h$ hashes, reversible $c$ ciphers)
+    cfg.gsub! /^( snmp-agent community).*/, '\\1 <secret hidden>'
+    cfg.gsub! /(password (?:hash|cipher|simple)) .*/, '\\1 <secret hidden>'
+    cfg.gsub! /(key (?:authentication |accounting )?(?:cipher|simple)) \S+/, '\\1 <secret hidden>'
     cfg
   end
 

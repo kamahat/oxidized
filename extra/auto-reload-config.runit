@@ -6,7 +6,8 @@ if [ -z "$CONFIG_RELOAD_INTERVAL" ]; then
 fi
 
 while true; do
-    sleep $CONFIG_RELOAD_INTERVAL
+    # an invalid interval must not turn into a reload loop
+    sleep "$CONFIG_RELOAD_INTERVAL" || sleep 60
     echo "Reloading config..."
-    curl -s http://localhost:8888/reload?format=json -O /dev/null
+    curl -fsS -o /dev/null "http://localhost:8888/reload?format=json" || echo "Reloading config failed"
 done

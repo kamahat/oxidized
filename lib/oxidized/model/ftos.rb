@@ -11,8 +11,9 @@ class FTOS < Oxidized::Model
 
   cmd :secret do |cfg|
     cfg.gsub! /^(snmp-server community).*/, '\\1 <configuration removed>'
-    cfg.gsub! /(secret \d* {0,1})\S+(.*)/, '\\1<secret hidden>\\2'
-    cfg.gsub! /(password \d+) \S+(.*)/, '\\1 <hash hidden>\\2'
+    cfg.gsub! /(secret(?: level \d+)? \d* {0,1})\S+(.*)/, '\\1<secret hidden>\\2'
+    cfg.gsub! /(password(?: level \d+)? \d+) \S+(.*)/, '\\1 <hash hidden>\\2'
+    cfg.gsub! /^(tacacs-server .*key \d+) \S+/, '\\1 <hash hidden>'
     cfg.gsub! /(^snmp-server.*version \S+) \S+(.*)/, '\\1 <community removed>\\2'
     cfg.gsub! /(^radius-server.*key \d )\S+/, '\\1<hash hidden>\\2'
     cfg

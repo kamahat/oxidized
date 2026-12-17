@@ -12,9 +12,12 @@ class Edgeos < Oxidized::Model
   cmd :secret do |cfg|
     cfg.gsub!(/(encrypted-password) \S+/, '\1 <secret removed>')
     cfg.gsub!(/(plaintext-password) \S+/, '\1 <secret removed>')
-    cfg.gsub!(/(password) \S+/, '\1 <secret removed>')
+    cfg.gsub!(/(?<!-)(password) \S+/, '\1 <secret removed>')
     cfg.gsub!(/(pre-shared-secret) \S+/, '\1 <secret removed>')
     cfg.gsub!(/(community) \S+ {/, '\1 <hidden> {')
+    # show configuration commands prints set commands, not braces
+    cfg.gsub!(/^(set service snmp community) \S+/, '\1 <hidden>')
+    cfg.gsub!(/^(set system login radius-server \S+ secret) \S+/, '\1 <secret removed>')
     cfg.gsub!(/(commit-archive location) \S+/, '\1 <secret removed>')
     cfg
   end

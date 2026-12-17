@@ -24,7 +24,7 @@ class OneOS < Oxidized::Model
   end
 
   cmd :secret do |cfg|
-    cfg.gsub! /^(snmp set-read-community ").*+?(".*)$/, '\\1<secret hidden>\\2'
+    cfg.gsub! /^(snmp set-read-community ")[^"]*(".*)$/, '\\1<secret hidden>\\2'
     cfg
   end
 

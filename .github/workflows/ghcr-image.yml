@@ -1,15 +1,16 @@
 # Builds this fork's Oxidized image and publishes it to ghcr.io/kamahat/oxidized (PUBLIC image, like the fork's
-# code: no configuration, no secrets). Keep it on the fork's default branch (master), so the working branch
-# (ssh-fallback-credentials) stays clean for the PR to ytti/oxidized.
+# code: no configuration, no secrets). Keep it on the fork's default branch (master), so the working branches
+# stay clean for the PRs to ytti/oxidized. Production images are built from the integration branch cerise.
 #
 # Tag: <Oxidized version>-<ref>-<short commit>[-web-<oxidized-web short commit>], for example
 # 0.38.0-ssh-fallback-credentials-ab153c7 or 0.38.1-cerise-1a2b3c4-web-5d6e7f8 (web_ref: oxidized-web built from
 # kamahat/oxidized-web, needs a ref whose Dockerfile supports OXIDIZED_WEB_REF, such as cerise).
-# It never changes for a given commit. Used by kamahat/netbox-config (deploy/oxidized, Portainer stack:
-# OXIDIZED_IMAGE=ghcr.io/kamahat/oxidized, OXIDIZED_TAG=<tag>), pulled on the VM without docker login.
+# A rerun with the same inputs rebuilds the image under the same tag (newer base image and gems): to be sure to
+# get the same bits, pin the digest shown in the run summary. Used by kamahat/netbox-config (deploy/oxidized,
+# Portainer stack: OXIDIZED_IMAGE=ghcr.io/kamahat/oxidized, OXIDIZED_TAG=<tag>), pulled on the VM without docker login.
 #
-# Manual run: Actions > ghcr-image > Run workflow (ref = ssh-fallback-credentials),
-# or  gh workflow run ghcr-image.yml -R kamahat/oxidized -f ref=ssh-fallback-credentials
+# Manual run: Actions > ghcr-image > Run workflow (ref = cerise, web_ref = nodes-summary),
+# or  gh workflow run ghcr-image.yml -R kamahat/oxidized -f ref=cerise -f web_ref=nodes-summary
 name: ghcr-image
 
 on:
@@ -18,7 +19,7 @@ on:
       ref:
         description: "Branch, tag or commit of this repository"
         required: true
-        default: "ssh-fallback-credentials"
+        default: "cerise"
       web_ref:
         description: "Branch, tag or commit of kamahat/oxidized-web to build into the image (empty: oxidized-web from rubygems.org)"
         required: false
@@ -29,7 +30,8 @@ permissions:
   packages: write
 
 concurrency:
-  group: ghcr-image
+  # one group per input pair: a pending build of another ref is not cancelled
+  group: ghcr-image-${{ inputs.ref }}-${{ inputs.web_ref }}
   cancel-in-progress: false
 
 jobs:
@@ -64,9 +66,15 @@ jobs:
           tag="${version}-${slug}-${sha}"
           web_sha=""
           if [ -n "$WEB_REF" ]; then
-            # pin oxidized-web to a commit, so a tag always designates the same image
+            # a Dockerfile without OXIDIZED_WEB_REF would silently install oxidized-web from rubygems.org
+            grep -q '^ARG OXIDIZED_WEB_REF' Dockerfile \
+              || { echo "::error::the Dockerfile of $REF does not support web_ref (use cerise)"; exit 1; }
+            # pin oxidized-web to a commit: exact branch first, then the commit of a tag (peeled), then the tag
+            # (a bare pattern would also match refs/heads/<anything>/$WEB_REF)
             web_sha=$(git ls-remote "https://github.com/${{ github.repository_owner }}/oxidized-web.git" \
-              "$WEB_REF" "refs/heads/$WEB_REF" "refs/tags/$WEB_REF" | head -1 | cut -f1)
+                "refs/heads/$WEB_REF" "refs/tags/$WEB_REF" "refs/tags/$WEB_REF^{}" \
+              | awk -v r="$WEB_REF" '$2=="refs/heads/"r{b=$1} $2=="refs/tags/"r"^{}"{p=$1} $2=="refs/tags/"r{t=$1}
+                                    END{print b?b:(p?p:t)}')
             if [ -z "$web_sha" ] && printf '%s' "$WEB_REF" | grep -Eq '^[0-9a-f]{7,40}$'; then web_sha="$WEB_REF"; fi
             [ -n "$web_sha" ] || { echo "::error::web_ref not found: $WEB_REF"; exit 1; }
             tag="${tag}-web-$(printf '%s' "$web_sha" | cut -c1-7)"

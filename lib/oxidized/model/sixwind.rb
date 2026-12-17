@@ -9,7 +9,7 @@ class SixWind < Oxidized::Model
   end
 
   cmd :secret do |cfg|
-    cfg.gsub!(/(?<!  {1})(?:password|secret) (?:\d )?\S+/, '\\1 <secret hidden>') # double space to exclude radius password template
+    cfg.gsub!(/(?<!  {1})(password|secret) (?:\d )?\S+/, '\\1 <secret hidden>') # double space to exclude radius password template
     cfg
   end
 

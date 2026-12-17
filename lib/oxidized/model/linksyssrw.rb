@@ -42,6 +42,7 @@ class LinksysSRW < Oxidized::Model
   cmd :secret do |cfg|
     cfg.gsub! /^(snmp-server community).*/, '\\1 <configuration removed>'
     cfg.gsub! /^(enable (password|secret)( level \d+)? \d) .+/, '\\1 <secret hidden>'
+    cfg
   end
 
   cmd 'show startup-config' do |cfg|

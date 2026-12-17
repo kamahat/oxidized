@@ -239,10 +239,13 @@ models:
   apc_aos:
     username: apc
     password: password
-  cisco:
+  ios:
     username: nil
     password: pass
 ```
+
+The keys under `models` are Oxidized model names (`ios`, `junos`...), not the
+names that `model_map` translates: `cisco` would never match.
 
 ## Options (credentials, vars, etc.) precedence:
 From least to most important:

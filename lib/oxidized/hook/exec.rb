@@ -41,7 +41,9 @@ class Exec < Oxidized::Hook
     pid = nil
     status = nil
     Timeout.timeout(@timeout) do
-      pid = spawn env, @cmd, unsetenv_others: true
+      # an Array cmd is a command and its arguments (no shell); own process
+      # group, so that a timeout also stops the commands started by a shell
+      pid = spawn env, *Array(@cmd), unsetenv_others: true, pgroup: true
       pid, status = wait2 pid
       unless status.exitstatus.zero?
         msg = "#{@cmd.inspect} failed with exit value #{status.exitstatus}"
@@ -50,7 +52,10 @@ class Exec < Oxidized::Hook
       end
     end
   rescue Timeout::Error
-    kill "TERM", pid
+    if pid
+      (kill "TERM", -pid rescue nil) # rubocop:disable Style/RedundantParentheses
+      detach pid # reap the process, no zombie left
+    end
     msg = "#{@cmd} timed out"
     logger.error msg
     raise Timeout::Error, msg
